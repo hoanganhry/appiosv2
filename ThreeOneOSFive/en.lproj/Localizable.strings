@@ -279,6 +279,9 @@
 "settings.token_footer" = "Available after exploit access succeeds.";
 "settings.credits" = "Credits";
 "settings.social_media" = "Social media";
+"settings.contact" = "Contact";
+"settings.group_betu" = "Bé Tú group";
+"settings.admin" = "Admin";
 "social.github_role" = "3105 source code";
 "social.iosvn_role" = "iOSVN Community";
 "credit.yangjiii" = "Developer & designer";
