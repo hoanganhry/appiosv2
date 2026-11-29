@@ -214,7 +214,6 @@ final class InjectionManager {
         }
 
         let containerURL = try ContainerBridge.findContainerUUID(bundleID: game.rawValue)
-        try ContainerBridge.probeAccess(containerURL: containerURL)
 
         let fileManager = FileManager.default
         let documentsURL = try ContainerBridge.resolveGameTargetURL(
@@ -323,7 +322,6 @@ final class InjectionManager {
             (PatchFile.config.rawValue, try bundledPatchData(named: PatchFile.config.rawValue))
         ]
         let containerURL = try ContainerBridge.findContainerUUID(bundleID: game.rawValue)
-        try ContainerBridge.probeAccess(containerURL: containerURL)
 
         let fileManager = FileManager.default
         let documentsURL = try ContainerBridge.resolveGameTargetURL(
