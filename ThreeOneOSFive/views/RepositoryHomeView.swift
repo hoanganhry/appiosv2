@@ -415,7 +415,10 @@ private struct RepositoryGameActionsView: View {
 
     private var identityCard: some View {
         HStack(spacing: 13) {
-            if let icon = GameIconAssets.image(for: game.bundleID) {
+            let iconName = game.bundleID == "com.dts.freefiremax"
+                ? "FreeFireMaxIcon"
+                : "FreeFireClassicIcon"
+            if let icon = UIImage(named: iconName) {
                 Image(uiImage: icon)
                     .resizable()
                     .scaledToFill()
