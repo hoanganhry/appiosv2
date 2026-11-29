@@ -8,6 +8,7 @@ struct RepositoryHomeView: View {
     @State private var copiedDeviceInfo = false
     @State private var installedBundleIDs: Set<String> = []
     @State private var checkingGameBundles = false
+    @State private var gameLaunchError: String?
     @AppStorage("selectedGameBundleID") private var selectedGameBundleID = "com.garena.ffvn"
 
     private let gameChoices = [
@@ -41,6 +42,19 @@ struct RepositoryHomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .preferredColorScheme(.dark)
+            .alert(
+                language.text("repository.game_launch_failed_title"),
+                isPresented: Binding(
+                    get: { gameLaunchError != nil },
+                    set: { if !$0 { gameLaunchError = nil } }
+                )
+            ) {
+                Button(language.text("common.ok"), role: .cancel) {
+                    gameLaunchError = nil
+                }
+            } message: {
+                Text(language.text("repository.game_launch_failed", gameLaunchError ?? ""))
+            }
             .onAppear {
                 store.refreshAllIfNeeded()
                 refreshGameBundles()
@@ -60,6 +74,10 @@ struct RepositoryHomeView: View {
                     let game = gameChoices[index]
                     Button {
                         selectedGameBundleID = game.1
+                        if !openApplicationForBundleID(game.1) {
+                            gameLaunchError = game.0
+                            refreshGameBundles()
+                        }
                     } label: {
                         HStack(spacing: 16) {
                             gameIcon(for: game.1)

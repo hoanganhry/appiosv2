@@ -652,6 +652,8 @@
 "repository.for_you" = "为你推荐";
 "repository.choose_game" = "选择游戏";
 "repository.games_refresh_hint" = "轻点刷新以再次检查。";
+"repository.game_launch_failed_title" = "无法打开游戏";
+"repository.game_launch_failed" = "3105 无法打开 %@。请确认游戏已安装。";
 "repository.new" = "最新";
 "repository.new_empty_title" = "暂无新软件包";
 "repository.new_empty_message" = "带有 publishedAt 日期的软件包会按最新优先显示在这里。";

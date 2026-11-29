@@ -652,6 +652,8 @@
 "repository.for_you" = "For You";
 "repository.choose_game" = "Choose Game";
 "repository.games_refresh_hint" = "Tap refresh to check again.";
+"repository.game_launch_failed_title" = "Could Not Open Game";
+"repository.game_launch_failed" = "3105 could not open %@. Check that the game is installed.";
 "repository.new" = "New";
 "repository.new_empty_title" = "No New Packages";
 "repository.new_empty_message" = "Packages with a publishedAt date appear here, newest first.";

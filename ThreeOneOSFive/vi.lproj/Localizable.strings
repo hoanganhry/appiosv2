@@ -652,6 +652,8 @@
 "repository.for_you" = "Dành cho bạn";
 "repository.choose_game" = "Chọn game";
 "repository.games_refresh_hint" = "Nhấn làm mới để tìm lại.";
+"repository.game_launch_failed_title" = "Không mở được game";
+"repository.game_launch_failed" = "3105 không thể mở %@. Hãy kiểm tra game đã được cài đặt.";
 "repository.new" = "Mới nhất";
 "repository.new_empty_title" = "Chưa có patch mới";
 "repository.new_empty_message" = "Patch có ngày publishedAt sẽ xuất hiện tại đây, mới nhất trước.";
