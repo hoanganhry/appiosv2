@@ -134,21 +134,40 @@ enum HoangXuanTuAccount {
             throw NSError(domain: "HoangXuanTuAccount", code: httpCode(response), userInfo: [NSLocalizedDescriptionKey: message])
         }
 
-        let active = (object["active"] as? Bool)
-            ?? (object["is_active"] as? Bool)
-            ?? ((object["status"] as? String)?.lowercased() == "active")
-        let rawExpiration = object["expires_at"] as? String
-            ?? object["expiresAt"] as? String
-            ?? object["expiration"] as? String
+        let infoObject = object["info"] as? [String: Any]
+            ?? object["key_info"] as? [String: Any]
+            ?? object["keyInfo"] as? [String: Any]
+            ?? object
+        func value(_ keys: [String]) -> Any? {
+            for key in keys {
+                if let value = infoObject[key], !(value is NSNull) { return value }
+                if let value = object[key], !(value is NSNull) { return value }
+            }
+            return nil
+        }
+
+        let isDisabled = value(["is_disabled", "isDisabled", "disabled"]) as? Bool ?? false
+        let isExpired = value(["is_expired", "isExpired", "expired"]) as? Bool ?? false
+        let active: Bool
+        if let serverActive = value(["active", "is_active", "isActive"]) as? Bool {
+            active = serverActive && !isDisabled && !isExpired
+        } else if let status = value(["status"]) as? String {
+            active = ["active", "valid", "live"].contains(status.lowercased()) && !isDisabled && !isExpired
+        } else {
+            active = false
+        }
+        let expirationValue = value(["expires_at", "expiresAt", "expiration", "expires"])
+        let isPermanent = value(["is_permanent", "isPermanent", "permanent"]) as? Bool == true
+        let rawExpiration = expirationValue as? String
             ?? ""
-        let shownKey = object["key_code"] as? String ?? object["keyCode"] as? String ?? key
+        let shownKey = value(["key_code", "keyCode", "key"]) as? String ?? key
         let info = HoangXuanTuKeyInfo(
             maskedKey: mask(shownKey),
             isActive: active,
-            expiresAt: rawExpiration.isEmpty ? "Không rõ" : rawExpiration
+            expiresAt: isPermanent ? "Vĩnh viễn" : (rawExpiration.isEmpty ? "Không rõ" : rawExpiration)
         )
         try saveAPIKey(key)
-        if let code = object["device_code"] as? String, !code.isEmpty {
+        if let code = value(["device_code", "deviceCode"]) as? String, !code.isEmpty {
             try save(code, account: deviceCodeAccount)
         }
         return info
