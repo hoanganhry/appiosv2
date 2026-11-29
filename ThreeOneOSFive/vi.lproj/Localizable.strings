@@ -667,3 +667,8 @@
 "settings.developer_mode_footer" = "Chế độ nhà phát triển thêm mục Tệp vào thanh điều hướng chính. Tệp có thể duyệt và chỉnh sửa container ứng dụng.";
 "wallpaper.package_details" = "Chi tiết gói";
 "wallpaper.package_files" = "%lld tệp";
+"home.subtitle" = "Không gian làm việc iOS";
+"home.device" = "Thông tin thiết bị";
+"home.view_all" = "Xem tất cả";
+"home.refresh" = "Làm mới";
+"accessibility.copy" = "Sao chép thông tin thiết bị";

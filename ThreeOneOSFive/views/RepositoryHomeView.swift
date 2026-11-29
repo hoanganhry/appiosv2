@@ -2,45 +2,36 @@ import SwiftUI
 
 struct RepositoryHomeView: View {
     @Environment(\.appLanguage) private var language
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var store: PackageRepositoryStore
+    @ObservedObject private var appLog = AppLog.shared
     @State private var feed: [RepositoryPackageRecord] = []
+    @State private var copiedDeviceInfo = false
 
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 28) {
-                    if feed.isEmpty {
-                        emptyContent
-                    } else {
-                        featuredFeed
-                        recentPackages
-                    }
-
+            ScrollView(showsIndicators: false) {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    profileHeader
+                    deviceCard
+                    packageSection
+                    recentActivity
                 }
-                .frame(maxWidth: 720)
+                .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, AppTheme.contentCardInset)
-                .padding(.top, 16)
-                .padding(.bottom, 32)
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 28)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(Color.black.ignoresSafeArea())
             .refreshable {
                 await store.refreshAllAndWait()
                 rebuildFeed()
             }
-            .navigationTitle("3105")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                AppUtilityToolbar(
-                    language: language,
-                    onOpenSettings: onOpenSettings,
-                    onOpenLogs: onOpenLogs
-                )
-            }
+            .toolbar(.hidden, for: .navigationBar)
+            .preferredColorScheme(.dark)
             .navigationDestination(for: RepositoryPackageRecord.self) { record in
                 RepositoryPackageDetailView(record: record)
             }
@@ -56,6 +47,153 @@ struct RepositoryHomeView: View {
         }
     }
 
+    private var profileHeader: some View {
+        HStack(spacing: 12) {
+            AppLogo(size: 46)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("3105")
+                    .font(.system(size: 25, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(language.text("home.subtitle"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button {
+                Task {
+                    await store.refreshAllAndWait()
+                    rebuildFeed()
+                }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.38), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(language.text("home.refresh"))
+        }
+        .padding(.vertical, 2)
+    }
+
+    private var deviceCard: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(Color.red.opacity(0.16))
+                Image(systemName: "iphone.gen3")
+                    .font(.system(size: 27, weight: .semibold))
+                    .foregroundStyle(Color(red: 1, green: 0.22, blue: 0.32))
+            }
+            .frame(width: 62, height: 62)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(language.text("home.device"))
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                Text("\(AppInfo.displayMachineName) · iOS \(AppInfo.osVersion)")
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 2)
+            Button {
+                UIPasteboard.general.string = "\(AppInfo.displayMachineName) · iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
+                copiedDeviceInfo = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copiedDeviceInfo = false }
+            } label: {
+                Image(systemName: copiedDeviceInfo ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.red)
+                    .frame(width: 54, height: 54)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 17))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(language.text("accessibility.copy"))
+        }
+        .padding(16)
+        .background(Color(white: 0.095), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+    }
+
+    @ViewBuilder
+    @ViewBuilder
+    private var packageSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            sectionHeader("repository.for_you")
+            if feed.isEmpty {
+                emptyContent
+            } else {
+                VStack(spacing: 11) {
+                    ForEach(Array(feed.prefix(4))) { record in
+                        NavigationLink(value: record) {
+                            HStack(spacing: 14) {
+                                RepositoryPackageIcon(package: record.package, size: 66)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(record.package.name)
+                                        .font(.system(size: 20, weight: .bold))
+                                        .foregroundStyle(.white)
+                                        .lineLimit(2)
+                                    Text(language.text("repository.home_package_meta", record.package.author, record.sourceName))
+                                        .font(.system(size: 14, weight: .medium))
+                                        .foregroundStyle(.green)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 15, weight: .bold))
+                                    .foregroundStyle(.white.opacity(0.7))
+                                    .frame(width: 40, height: 40)
+                                    .background(Color.white.opacity(0.1), in: Circle())
+                            }
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(white: 0.085), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                        }
+                        .buttonStyle(RepositoryCardButtonStyle())
+                    }
+                }
+            }
+        }
+    }
+
+    private var recentActivity: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                sectionHeader("logs.title")
+                Spacer()
+                Button(language.text("home.view_all")) { onOpenLogs() }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 6)
+                    .overlay(Capsule().stroke(Color.red.opacity(0.45), lineWidth: 1))
+            }
+            VStack(alignment: .leading, spacing: 9) {
+                if appLog.entries.isEmpty {
+                    Text(language.text("logs.empty_title"))
+                        .foregroundStyle(.white.opacity(0.55))
+                        .font(.system(size: 15, design: .monospaced))
+                } else {
+                    ForEach(Array(appLog.entries.suffix(4).reversed().enumerated()), id: \.offset) { _, entry in
+                        Text(entry)
+                            .font(.system(size: 14, weight: .medium, design: .monospaced))
+                            .foregroundStyle(entry.localizedCaseInsensitiveContains("error") ? .red : .green)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(white: 0.055), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+    }
+
     private var emptyContent: some View {
         marketplaceEmpty(
             systemImage: store.sources.isEmpty
@@ -68,79 +206,6 @@ struct RepositoryHomeView: View {
                 ? "repository.home_no_sources_message"
                 : "repository.no_packages_message"
         )
-    }
-
-    private var featuredFeed: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("repository.for_you")
-
-            GeometryReader { proxy in
-                let cardWidth = featuredCardWidth(availableWidth: proxy.size.width)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: featuredCardSpacing) {
-                        ForEach(Array(feed.prefix(featuredPackageCount))) { record in
-                            NavigationLink(value: record) {
-                                RepositoryFeaturedCard(
-                                    record: record,
-                                    width: cardWidth,
-                                    height: featuredCardHeight
-                                )
-                            }
-                            .buttonStyle(RepositoryCardButtonStyle())
-                        }
-                    }
-                }
-            }
-            .frame(height: featuredCardHeight)
-        }
-    }
-
-    @ViewBuilder
-    private var recentPackages: some View {
-        let remaining = Array(feed.dropFirst(featuredPackageCount))
-        if !remaining.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionHeader("repository.more_patches")
-
-                VStack(spacing: 0) {
-                    ForEach(
-                        Array(remaining.enumerated()),
-                        id: \.element.id
-                    ) { index, record in
-                        NavigationLink(value: record) {
-                            HStack(spacing: 12) {
-                                RepositoryPackageRow(record: record)
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                                    .accessibilityHidden(true)
-                            }
-                            .padding(.horizontal, AppTheme.contentCardPadding)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(RepositoryCardButtonStyle())
-
-                        if index < remaining.count - 1 {
-                            Divider()
-                                .padding(.leading, 68)
-                        }
-                    }
-                }
-                .background(
-                    Color(uiColor: .systemBackground),
-                    in: RoundedRectangle(
-                        cornerRadius: AppTheme.contentCardCornerRadius,
-                        style: .continuous
-                    )
-                )
-                .overlay {
-                    AppCardBorder()
-                }
-            }
-        }
     }
 
     private func sectionHeader(_ key: String) -> some View {
@@ -183,38 +248,6 @@ struct RepositoryHomeView: View {
 
     private func rebuildFeed() {
         feed = PackageRepositoryFeedPolicy.home(store.packages)
-    }
-
-    private var featuredPackageCount: Int {
-        min(feed.count, 3)
-    }
-
-    private var featuredCardSpacing: CGFloat { 10 }
-
-    private var featuredCardHeight: CGFloat {
-        if dynamicTypeSize.isAccessibilitySize {
-            return 180
-        }
-        if dynamicTypeSize >= .xxLarge {
-            return 140
-        }
-        return 112
-    }
-
-    private func featuredCardWidth(availableWidth: CGFloat) -> CGFloat {
-        if dynamicTypeSize.isAccessibilitySize {
-            return min(320, max(260, availableWidth * 0.82))
-        }
-        if dynamicTypeSize >= .xxLarge {
-            return min(
-                260,
-                max(200, (availableWidth - featuredCardSpacing) / 1.45)
-            )
-        }
-        return min(
-            240,
-            max(140, (availableWidth - featuredCardSpacing) / 2)
-        )
     }
 }
 

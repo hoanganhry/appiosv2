@@ -667,3 +667,8 @@
 "settings.developer_mode_footer" = "Developer Mode adds Files to the main navigation. Files can browse and modify application containers.";
 "wallpaper.package_details" = "Package Details";
 "wallpaper.package_files" = "%lld files";
+"home.subtitle" = "Your iOS workspace";
+"home.device" = "Device information";
+"home.view_all" = "View all";
+"home.refresh" = "Refresh";
+"accessibility.copy" = "Copy device information";

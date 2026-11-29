@@ -667,3 +667,8 @@
 "settings.developer_mode_footer" = "开发者模式会在主导航中添加“文件”。“文件”可以浏览和修改应用容器。";
 "wallpaper.package_details" = "软件包详情";
 "wallpaper.package_files" = "%lld 个文件";
+"home.subtitle" = "iOS 工作空间";
+"home.device" = "设备信息";
+"home.view_all" = "查看全部";
+"home.refresh" = "刷新";
+"accessibility.copy" = "复制设备信息";
