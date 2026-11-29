@@ -17,4 +17,7 @@ NSDictionary *appInfoForBundleID(NSString *bundleID);
 /// selector is unavailable or the requested bundle cannot be opened.
 BOOL openApplicationForBundleID(NSString *bundleID);
 
+/// Stops an installed app through LaunchServices. Returns NO if it cannot be stopped.
+BOOL terminateApplicationForBundleID(NSString *bundleID);
+
 NS_ASSUME_NONNULL_END

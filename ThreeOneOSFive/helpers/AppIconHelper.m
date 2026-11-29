@@ -353,3 +353,26 @@ BOOL openApplicationForBundleID(NSString *bundleID) {
     if (![workspace respondsToSelector:openSelector]) return NO;
     return ((BOOL (*)(id, SEL, id))objc_msgSend)(workspace, openSelector, bundleID);
 }
+
+BOOL terminateApplicationForBundleID(NSString *bundleID) {
+    if (bundleID.length == 0) return NO;
+    Class workspaceClass = NSClassFromString(@"LSApplicationWorkspace");
+    SEL defaultWorkspaceSelector = NSSelectorFromString(@"defaultWorkspace");
+    if (!workspaceClass || ![workspaceClass respondsToSelector:defaultWorkspaceSelector]) {
+        return NO;
+    }
+    id workspace = ((id (*)(id, SEL))objc_msgSend)(
+        workspaceClass,
+        defaultWorkspaceSelector
+    );
+    if (!workspace) return NO;
+
+    for (NSString *selectorName in @[@"forceTerminateApplication:", @"terminateApplication:"]) {
+        SEL selector = NSSelectorFromString(selectorName);
+        if (![workspace respondsToSelector:selector]) continue;
+        if (((BOOL (*)(id, SEL, id))objc_msgSend)(workspace, selector, bundleID)) {
+            return YES;
+        }
+    }
+    return NO;
+}

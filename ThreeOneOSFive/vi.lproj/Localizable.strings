@@ -665,6 +665,14 @@
 "repository.game_multitarget_cleanup" = "Patch này gồm nhiều bundle. Hãy khôi phục trong mục Patch để không dọn nhầm dữ liệu game khác.";
 "repository.game_patch_active" = "Patch đang hoạt động";
 "repository.game_patch_ready" = "Sẵn sàng inject";
+"repository.game_inject_confirm_title" = "Inject tệp patch vào game này?";
+"repository.game_inject_confirm_message" = "Hai tệp patch được ghi vào Documents của game để game tải. Hãy đóng game trước khi inject.";
+"repository.game_cleanup_confirm_title" = "Dọn tệp đã inject?";
+"repository.game_cleanup_confirm_message" = "Chỉ các tệp còn khớp chính xác với payload mới bị xóa. Nếu nội dung đã thay đổi, 3105 sẽ từ chối xóa.";
+"repository.game_inject_open_failed" = "Đã ghi tệp patch, nhưng không mở được game. Bạn có thể mở game thủ công rồi dọn tệp tại đây.";
+"repository.game_inject_success" = "Đã inject và mở game.";
+"repository.game_cleanup_success" = "Đã dọn %@ tệp patch.";
+"repository.game_inject_cleanup_hint" = "Inject ghi hai tệp patch đi kèm vào Documents của game. Dọn tệp chỉ xóa các tệp vẫn khớp payload.";
 "repository.new" = "Mới nhất";
 "repository.new_empty_title" = "Chưa có patch mới";
 "repository.new_empty_message" = "Patch có ngày publishedAt sẽ xuất hiện tại đây, mới nhất trước.";

@@ -41,7 +41,8 @@ ThreeOneOSFive_RESOURCE_FILES = \
 	ThreeOneOSFive/Info.plist \
 	ThreeOneOSFive/en.lproj \
 	ThreeOneOSFive/vi.lproj \
-	ThreeOneOSFive/zh-Hans.lproj
+	ThreeOneOSFive/zh-Hans.lproj \
+	ThreeOneOSFive/views/HoangXuanTuAssets
 
 include $(THEOS)/makefiles/application.mk
 

@@ -665,6 +665,14 @@
 "repository.game_multitarget_cleanup" = "此补丁目标包含多个应用。请在补丁标签页中恢复，以免更改其他游戏的数据。";
 "repository.game_patch_active" = "补丁已启用";
 "repository.game_patch_ready" = "可注入";
+"repository.game_inject_confirm_title" = "要向此游戏注入补丁文件吗？";
+"repository.game_inject_confirm_message" = "两个内置补丁文件将写入游戏的 Documents 文件夹。注入前请关闭游戏。";
+"repository.game_cleanup_confirm_title" = "要清理已注入的文件吗？";
+"repository.game_cleanup_confirm_message" = "仅删除内容仍与内置载荷完全匹配的文件。如果文件已更改，3105 会拒绝删除。";
+"repository.game_inject_open_failed" = "补丁文件已写入，但无法打开游戏。请手动打开游戏，然后在此清理文件。";
+"repository.game_inject_success" = "补丁文件已注入并打开游戏。";
+"repository.game_cleanup_success" = "已清理 %@ 个补丁文件。";
+"repository.game_inject_cleanup_hint" = "注入会将两个内置文件写入游戏的 Documents 文件夹。清理仅删除内容仍与载荷匹配的文件。";
 "repository.new" = "最新";
 "repository.new_empty_title" = "暂无新软件包";
 "repository.new_empty_message" = "带有 publishedAt 日期的软件包会按最新优先显示在这里。";

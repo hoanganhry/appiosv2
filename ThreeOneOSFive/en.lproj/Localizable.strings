@@ -665,6 +665,14 @@
 "repository.game_multitarget_cleanup" = "This patch targets multiple apps. Restore it in Patches to avoid changing another game's data.";
 "repository.game_patch_active" = "Patch active";
 "repository.game_patch_ready" = "Ready to inject";
+"repository.game_inject_confirm_title" = "Inject patch files into this game?";
+"repository.game_inject_confirm_message" = "Two bundled patch files will be written to the game's Documents folder. Close the game before injecting.";
+"repository.game_cleanup_confirm_title" = "Clean up injected files?";
+"repository.game_cleanup_confirm_message" = "Only files that still exactly match the bundled payload will be removed. 3105 refuses to remove changed files.";
+"repository.game_inject_open_failed" = "Patch files were written, but the game could not be opened. Open it manually, then clean up here.";
+"repository.game_inject_success" = "Patch files were injected and the game was opened.";
+"repository.game_cleanup_success" = "Cleaned up %@ patch files.";
+"repository.game_inject_cleanup_hint" = "Inject writes two bundled files to the game's Documents folder. Cleanup removes only files that still match the payload.";
 "repository.new" = "New";
 "repository.new_empty_title" = "No New Packages";
 "repository.new_empty_message" = "Packages with a publishedAt date appear here, newest first.";
