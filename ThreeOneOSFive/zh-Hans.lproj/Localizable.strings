@@ -728,3 +728,20 @@
 "settings.game_ready" = "已就绪";
 "settings.game_unverified" = "无法确认";
 "settings.hide_files_tab" = "隐藏文件标签";
+
+"onboarding.device_title" = "获取设备 UDID";
+"onboarding.device_description" = "打开注册页面获取此设备的 UDID，然后返回应用。";
+"onboarding.device_label" = "设备 UDID";
+"onboarding.device_waiting" = "尚未获取 UDID";
+"onboarding.device_get" = "获取 UDID";
+"onboarding.device_get_again" = "重新获取 UDID";
+"onboarding.device_open_hint" = "正在等待注册完成…";
+"onboarding.device_timeout" = "尚未收到 UDID。请重新打开注册页面。";
+"onboarding.key_title" = "输入 API 密钥";
+"onboarding.key_description" = "输入分配给此设备的密钥以验证并继续。";
+"onboarding.key_placeholder" = "您的 API 密钥";
+"onboarding.key_device_code" = "设备代码";
+"onboarding.key_inactive" = "此 API 密钥尚未激活。";
+"onboarding.enter_app" = "进入应用";
+"onboarding.continue" = "继续";
+"onboarding.back" = "返回";

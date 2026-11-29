@@ -728,3 +728,20 @@
 "settings.game_ready" = "Sẵn sàng";
 "settings.game_unverified" = "Chưa xác minh được";
 "settings.hide_files_tab" = "Ẩn tab Tệp";
+
+"onboarding.device_title" = "Lấy UDID thiết bị";
+"onboarding.device_description" = "Mở trang đăng ký để lấy UDID của thiết bị, sau đó quay lại ứng dụng.";
+"onboarding.device_label" = "UDID thiết bị";
+"onboarding.device_waiting" = "Chưa lấy UDID";
+"onboarding.device_get" = "Lấy UDID";
+"onboarding.device_get_again" = "Lấy lại UDID";
+"onboarding.device_open_hint" = "Đang chờ xác nhận trên trang đăng ký…";
+"onboarding.device_timeout" = "Chưa nhận được UDID. Hãy thử mở trang đăng ký lại.";
+"onboarding.key_title" = "Nhập API key";
+"onboarding.key_description" = "Nhập key được cấp cho thiết bị này để xác minh và tiếp tục.";
+"onboarding.key_placeholder" = "API key của bạn";
+"onboarding.key_device_code" = "Mã thiết bị";
+"onboarding.key_inactive" = "API key chưa được kích hoạt.";
+"onboarding.enter_app" = "Vào ứng dụng";
+"onboarding.continue" = "Tiếp tục";
+"onboarding.back" = "Quay lại";

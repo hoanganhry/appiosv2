@@ -728,3 +728,20 @@
 "settings.game_ready" = "Ready";
 "settings.game_unverified" = "Could not verify";
 "settings.hide_files_tab" = "Hide Files tab";
+
+"onboarding.device_title" = "Get your device UDID";
+"onboarding.device_description" = "Open the registration page to capture this device UDID, then return to the app.";
+"onboarding.device_label" = "Device UDID";
+"onboarding.device_waiting" = "UDID not captured";
+"onboarding.device_get" = "Get UDID";
+"onboarding.device_get_again" = "Get UDID again";
+"onboarding.device_open_hint" = "Waiting for registration to complete…";
+"onboarding.device_timeout" = "UDID was not received. Open the registration page and try again.";
+"onboarding.key_title" = "Enter API key";
+"onboarding.key_description" = "Enter the key issued for this device to verify and continue.";
+"onboarding.key_placeholder" = "Your API key";
+"onboarding.key_device_code" = "Device code";
+"onboarding.key_inactive" = "This API key is not active.";
+"onboarding.enter_app" = "Enter app";
+"onboarding.continue" = "Continue";
+"onboarding.back" = "Back";

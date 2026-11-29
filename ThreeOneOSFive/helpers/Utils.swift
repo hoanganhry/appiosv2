@@ -34,6 +34,9 @@ enum HoangXuanTuAccount {
     static func loadAPIKey() -> String? { load(account: keyAccount) }
     static func loadDeviceCode() -> String? { load(account: deviceCodeAccount) }
     static func loadDeviceIdentifier() -> String? { load(account: deviceIdentifierAccount) }
+    static var hasCompletedActivation: Bool {
+        loadAPIKey() != nil && loadDeviceIdentifier() != nil && loadDeviceCode() != nil
+    }
 
     static func saveAPIKey(_ value: String) throws {
         try save(value.trimmingCharacters(in: .whitespacesAndNewlines), account: keyAccount)

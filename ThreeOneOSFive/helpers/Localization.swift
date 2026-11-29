@@ -1,11 +1,18 @@
 import SwiftUI
 
-enum AppLanguage: String, CaseIterable, Identifiable {
+enum AppLanguage: String, Identifiable {
     static let storageKey = "appLanguage"
 
     case english = "en"
+    case indonesian = "id"
     case vietnamese = "vi"
+    case portugueseBrazil = "pt-BR"
+    case darija = "ary"
+    case arabic = "ar"
+    case traditionalChinese = "zh-Hant"
     case simplifiedChinese = "zh-Hans"
+
+    static let allCases: [AppLanguage] = [.english, .indonesian, .vietnamese, .portugueseBrazil, .darija, .arabic, .traditionalChinese]
 
     var id: String { rawValue }
     var locale: Locale { Locale(identifier: rawValue) }
@@ -13,7 +20,12 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .english: return "English"
+        case .indonesian: return "Bahasa Indonesia"
         case .vietnamese: return "Tiếng Việt"
+        case .portugueseBrazil: return "Português (Brasil)"
+        case .darija: return "Darija (المغرب)"
+        case .arabic: return "العربية"
+        case .traditionalChinese: return "繁體中文"
         case .simplifiedChinese: return "简体中文"
         }
     }
@@ -27,8 +39,10 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     }
 
     private var localizedBundle: Bundle {
-        guard let path = Bundle.main.path(forResource: rawValue, ofType: "lproj"),
+        let resource = self == .traditionalChinese ? "zh-Hans" : rawValue
+        guard let path = Bundle.main.path(forResource: resource, ofType: "lproj"),
               let bundle = Bundle(path: path) else {
+            if let englishPath = Bundle.main.path(forResource: "en", ofType: "lproj"), let english = Bundle(path: englishPath) { return english }
             return .main
         }
         return bundle
