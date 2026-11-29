@@ -282,6 +282,7 @@
 "settings.contact" = "联系方式";
 "settings.group_betu" = "Bé Tú 群组";
 "settings.admin" = "管理员";
+"account.verifying" = "正在验证访问权限…";
 "social.github_role" = "3105 源代码";
 "social.iosvn_role" = "iOSVN 社区";
 "credit.yangjiii" = "开发者与设计者";

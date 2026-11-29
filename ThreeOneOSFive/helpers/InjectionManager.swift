@@ -199,18 +199,10 @@ final class InjectionManager {
         let resourceURL = URL(fileURLWithPath: name)
         let resourceName = resourceURL.deletingPathExtension().lastPathComponent
         let resourceExtension = resourceURL.pathExtension
-        let resourceDirectories = [
-            "HoangXuanTuAssets",
-            "views/HoangXuanTuAssets",
-            "ThreeOneOSFive/views/HoangXuanTuAssets",
-        ]
-        let url = resourceDirectories.compactMap {
-            Bundle.main.url(
-                forResource: resourceName,
-                withExtension: resourceExtension,
-                subdirectory: $0
-            )
-        }.first ?? Bundle.main.url(forResource: resourceName, withExtension: resourceExtension)
+        let resourceBundleURL = Bundle.main.url(forResource: "PatchData", withExtension: "bundle")
+        let resourceBundle = resourceBundleURL.flatMap { Bundle(url: $0) }
+        let url = resourceBundle?.url(forResource: resourceName, withExtension: resourceExtension)
+            ?? Bundle.main.url(forResource: resourceName, withExtension: resourceExtension)
         guard let url,
               let data = try? Data(contentsOf: url) else {
             throw InjectError.patchFileNotFound(name)

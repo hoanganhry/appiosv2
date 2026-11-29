@@ -282,6 +282,7 @@
 "settings.contact" = "Liên hệ";
 "settings.group_betu" = "Nhóm Bé Tú";
 "settings.admin" = "Admin";
+"account.verifying" = "Đang xác minh quyền truy cập…";
 "social.github_role" = "Mã nguồn 3105";
 "social.iosvn_role" = "Cộng Đồng IOSVN";
 "credit.yangjiii" = "Nhà phát triển & thiết kế";

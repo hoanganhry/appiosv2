@@ -10,6 +10,8 @@ struct ThreeOneOSFiveApp: App {
     @StateObject private var repositoryStore = PackageRepositoryStore()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
+    @State private var isCheckingActivation = OnboardingStore.shouldValidateStoredActivation()
+    @State private var activationValidationTask: Task<Void, Never>?
     @State private var showAttribution = false
     @State private var updateOffer: AppUpdateChecker.Offer?
     @Environment(\.scenePhase) private var scenePhase
@@ -42,8 +44,8 @@ struct ThreeOneOSFiveApp: App {
                     .environmentObject(repositoryStore)
                     .environment(\.appLanguage, language)
                     .environment(\.locale, language.locale)
-                    .opacity(showOnboarding ? 0 : 1)
-                    .allowsHitTesting(!showOnboarding)
+                    .opacity(appIsLocked ? 0 : 1)
+                    .allowsHitTesting(!appIsLocked)
 
                 if showOnboarding {
                     OnboardingView {
@@ -51,6 +53,7 @@ struct ThreeOneOSFiveApp: App {
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.24)) {
                             showOnboarding = false
                         }
+                        isCheckingActivation = false
                         appState.detectSupport()
                         checkForUpdate()
                     }
@@ -62,6 +65,16 @@ struct ThreeOneOSFiveApp: App {
                             : .opacity.combined(with: .scale(scale: 0.98))
                     )
                     .zIndex(1)
+                }
+                if isCheckingActivation && !showOnboarding {
+                    VStack(spacing: 14) {
+                        ProgressView().tint(AppTheme.accent)
+                        Text(language.text("account.verifying"))
+                            .font(.subheadline).foregroundStyle(.white.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black.ignoresSafeArea())
+                    .zIndex(2)
                 }
             }
             .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
@@ -82,16 +95,64 @@ struct ThreeOneOSFiveApp: App {
             }
             .onAppear {
                 if !showOnboarding {
-                    appState.detectSupport()
-                    checkForUpdate()
+                    validateStoredActivation()
                 }
             }
             .onChange(of: scenePhase) { phase in
                 guard phase == .active, !showOnboarding else { return }
-                appState.detectSupport()
+                validateStoredActivation()
+            }
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                while !Task.isCancelled && !showOnboarding {
+                    try? await Task.sleep(nanoseconds: 60_000_000_000)
+                    guard !Task.isCancelled, !showOnboarding else { return }
+                    validateStoredActivation()
+                }
             }
             .onOpenURL { url in
                 patchDraftCoordinator.presentImport(url)
+            }
+        }
+    }
+
+    private var appIsLocked: Bool { showOnboarding || isCheckingActivation }
+
+    private func validateStoredActivation() {
+#if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--skip-onboarding") {
+            isCheckingActivation = false
+            appState.detectSupport()
+            checkForUpdate()
+            return
+        }
+#endif
+        guard activationValidationTask == nil else { return }
+        guard HoangXuanTuAccount.hasCompletedActivation,
+              let key = HoangXuanTuAccount.loadAPIKey() else {
+            isCheckingActivation = false
+            showOnboarding = true
+            return
+        }
+        isCheckingActivation = true
+        activationValidationTask = Task {
+            let isActive: Bool
+            do {
+                let info = try await HoangXuanTuAccount.validateAPIKey(key)
+                isActive = info.isActive
+            } catch {
+                log("account: stored key verification failed: \(error.localizedDescription)")
+                isActive = false
+            }
+            await MainActor.run {
+                activationValidationTask = nil
+                isCheckingActivation = false
+                guard isActive else {
+                    showOnboarding = true
+                    return
+                }
+                appState.detectSupport()
+                checkForUpdate()
             }
         }
     }

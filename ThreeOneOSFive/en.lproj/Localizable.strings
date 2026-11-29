@@ -282,6 +282,7 @@
 "settings.contact" = "Contact";
 "settings.group_betu" = "Bé Tú group";
 "settings.admin" = "Admin";
+"account.verifying" = "Verifying your access…";
 "social.github_role" = "3105 source code";
 "social.iosvn_role" = "iOSVN Community";
 "credit.yangjiii" = "Developer & designer";

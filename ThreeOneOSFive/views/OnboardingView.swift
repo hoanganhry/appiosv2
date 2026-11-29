@@ -254,15 +254,24 @@ struct OnboardingView: View {
 }
 
 enum OnboardingStore {
-    static let completedVersionKey = "onboarding.completedVersion"
+    static let setupCompletedKey = "onboarding.accountSetup.v2"
     static func shouldShow() -> Bool {
 #if targetEnvironment(simulator)
         if ProcessInfo.processInfo.arguments.contains("--skip-onboarding") { return false }
         if ProcessInfo.processInfo.arguments.contains("--reset-onboarding") { return true }
 #endif
-        return !HoangXuanTuAccount.hasCompletedActivation
+        return !UserDefaults.standard.bool(forKey: setupCompletedKey)
+            || !HoangXuanTuAccount.hasCompletedActivation
     }
+
+    static func shouldValidateStoredActivation() -> Bool {
+#if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--skip-onboarding") { return false }
+#endif
+        return !shouldShow() && HoangXuanTuAccount.hasCompletedActivation
+    }
+
     static func markCompleted() {
-        UserDefaults.standard.set(AppUpdateChecker.currentVersion, forKey: completedVersionKey)
+        UserDefaults.standard.set(true, forKey: setupCompletedKey)
     }
 }
