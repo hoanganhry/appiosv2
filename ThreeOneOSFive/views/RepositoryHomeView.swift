@@ -121,7 +121,6 @@ struct RepositoryHomeView: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private var packageSection: some View {
         VStack(alignment: .leading, spacing: 13) {
             sectionHeader("repository.for_you")
