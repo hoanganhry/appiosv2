@@ -255,10 +255,14 @@ struct OnboardingView: View {
 
 enum OnboardingStore {
     static let completedVersionKey = "onboarding.completedVersion"
-    static let completedFingerprintKey = "onboarding.completedFingerprint"
-    static func shouldShow() -> Bool { !HoangXuanTuAccount.hasCompletedActivation }
+    static func shouldShow() -> Bool {
+#if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--skip-onboarding") { return false }
+        if ProcessInfo.processInfo.arguments.contains("--reset-onboarding") { return true }
+#endif
+        return !HoangXuanTuAccount.hasCompletedActivation
+    }
     static func markCompleted() {
-        UserDefaults.standard.set(AppInfo.version, forKey: completedVersionKey)
-        UserDefaults.standard.set(AppInfo.deviceFingerprint, forKey: completedFingerprintKey)
+        UserDefaults.standard.set(AppUpdateChecker.currentVersion, forKey: completedVersionKey)
     }
 }
