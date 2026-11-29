@@ -650,6 +650,8 @@
 "wallpaper.error.restore" = "3105 không thể xóa an toàn toàn bộ descriptor của lần cài này.";
 "wallpaper.error.unknown" = "Đã xảy ra lỗi không mong muốn. Hãy kiểm tra Nhật ký phiên để biết chi tiết.";
 "repository.for_you" = "Dành cho bạn";
+"repository.choose_game" = "Chọn game";
+"repository.games_refresh_hint" = "Nhấn làm mới để tìm lại.";
 "repository.new" = "Mới nhất";
 "repository.new_empty_title" = "Chưa có patch mới";
 "repository.new_empty_message" = "Patch có ngày publishedAt sẽ xuất hiện tại đây, mới nhất trước.";
@@ -672,10 +674,10 @@
 "home.view_all" = "Xem tất cả";
 "home.refresh" = "Làm mới";
 "accessibility.copy" = "Sao chép thông tin thiết bị";
-"settings.game_bundles" = "Bundle game";
-"settings.game_bundle_footer" = "Trạng thái dựa trên bundle game được phát hiện trên thiết bị.";
+"settings.game_bundles" = "Chọn game";
+"settings.game_bundle_footer" = "iOS không luôn cung cấp danh sách đầy đủ ứng dụng đã cài. Nếu chưa xác minh được ở đây, hãy kiểm tra ứng dụng trong tab Tệp.";
 "settings.check_games" = "Kiểm tra lại game";
 "settings.game_checking" = "Đang kiểm tra...";
 "settings.game_ready" = "Sẵn sàng";
-"settings.game_missing" = "Chưa phát hiện";
+"settings.game_unverified" = "Chưa xác minh được";
 "settings.hide_files_tab" = "Ẩn tab Tệp";

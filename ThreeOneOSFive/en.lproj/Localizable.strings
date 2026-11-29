@@ -650,6 +650,8 @@
 "wallpaper.error.restore" = "3105 could not safely remove every descriptor from this installation.";
 "wallpaper.error.unknown" = "An unexpected error occurred. Review Session Logs for details.";
 "repository.for_you" = "For You";
+"repository.choose_game" = "Choose Game";
+"repository.games_refresh_hint" = "Tap refresh to check again.";
 "repository.new" = "New";
 "repository.new_empty_title" = "No New Packages";
 "repository.new_empty_message" = "Packages with a publishedAt date appear here, newest first.";
@@ -673,9 +675,9 @@
 "home.refresh" = "Refresh";
 "accessibility.copy" = "Copy device information";
 "settings.game_bundles" = "Game bundles";
-"settings.game_bundle_footer" = "Status reflects whether the game bundle was found on this device.";
+"settings.game_bundle_footer" = "iOS may not provide a complete installed-app list. If a game cannot be verified here, check for it in the Files tab.";
 "settings.check_games" = "Check games again";
 "settings.game_checking" = "Checking...";
 "settings.game_ready" = "Ready";
-"settings.game_missing" = "Not detected";
+"settings.game_unverified" = "Could not verify";
 "settings.hide_files_tab" = "Hide Files tab";

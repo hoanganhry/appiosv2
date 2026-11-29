@@ -1,11 +1,20 @@
 import SwiftUI
+import UIKit
 
 struct RepositoryHomeView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var store: PackageRepositoryStore
     @ObservedObject private var appLog = AppLog.shared
-    @State private var feed: [RepositoryPackageRecord] = []
     @State private var copiedDeviceInfo = false
+    @State private var installedBundleIDs: Set<String> = []
+    @State private var checkingGameBundles = false
+    @AppStorage("selectedGameBundleID") private var selectedGameBundleID = "com.garena.ffvn"
+
+    private let gameChoices = [
+        ("Free Fire VN", "com.garena.ffvn"),
+        ("Free Fire MAX", "com.dts.freefiremax"),
+        ("Free Fire TH", "com.dts.freefireth")
+    ]
 
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
@@ -16,7 +25,7 @@ struct RepositoryHomeView: View {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     profileHeader
                     deviceCard
-                    packageSection
+                    gameSelection
                     recentActivity
                 }
                 .frame(maxWidth: 620)
@@ -27,22 +36,112 @@ struct RepositoryHomeView: View {
             }
             .background(Color.black.ignoresSafeArea())
             .refreshable {
+                refreshGameBundles()
                 await store.refreshAllAndWait()
-                rebuildFeed()
             }
             .toolbar(.hidden, for: .navigationBar)
             .preferredColorScheme(.dark)
-            .navigationDestination(for: RepositoryPackageRecord.self) { record in
-                RepositoryPackageDetailView(record: record)
-            }
             .onAppear {
                 store.refreshAllIfNeeded()
-                if feed.isEmpty {
-                    rebuildFeed()
+                refreshGameBundles()
+            }
+        }
+    }
+
+    private var gameSelection: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            Text(language.text("repository.choose_game").uppercased())
+                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .tracking(3)
+                .foregroundStyle(.white.opacity(0.62))
+
+            VStack(spacing: 12) {
+                ForEach(gameChoices.indices, id: \.self) { index in
+                    let game = gameChoices[index]
+                    Button {
+                        selectedGameBundleID = game.1
+                    } label: {
+                        HStack(spacing: 16) {
+                            gameIcon(for: game.1)
+                                .frame(width: 56, height: 56)
+                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(alignment: .topTrailing) {
+                                    Circle()
+                                        .fill(installedBundleIDs.contains(game.1) ? Color.green : Color.orange)
+                                        .frame(width: 13, height: 13)
+                                        .overlay(Circle().stroke(Color.black, lineWidth: 2))
+                                        .offset(x: 3, y: -3)
+                                }
+
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(game.0)
+                                    .font(.system(size: 18, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                Text(language.text(
+                                    checkingGameBundles
+                                        ? "settings.game_checking"
+                                        : (installedBundleIDs.contains(game.1)
+                                            ? "settings.game_ready"
+                                            : "settings.game_unverified")
+                                ))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(installedBundleIDs.contains(game.1) ? Color.green : .orange)
+                            }
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .frame(width: 32, height: 32)
+                                .background(Color.white.opacity(0.12), in: Circle())
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(white: 0.085), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                                .stroke(
+                                    selectedGameBundleID == game.1 ? Color.red.opacity(0.45) : Color.clear,
+                                    lineWidth: 1
+                                )
+                        }
+                        .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(selectedGameBundleID == game.1 ? .isSelected : [])
                 }
             }
-            .onChange(of: store.packages) { _ in
-                rebuildFeed()
+
+            Text(language.text("repository.games_refresh_hint"))
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(.white.opacity(0.5))
+        }
+    }
+
+    @ViewBuilder
+    private func gameIcon(for bundleID: String) -> some View {
+        let assetName = bundleID == "com.dts.freefiremax" ? "FreeFireMaxIcon" : "FreeFireClassicIcon"
+        if let image = UIImage(named: assetName) {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            Image(systemName: "gamecontroller.fill")
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.white.opacity(0.1))
+        }
+    }
+
+    private func refreshGameBundles() {
+        guard !checkingGameBundles else { return }
+        checkingGameBundles = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let installed = installedAppInfo() as? [String: Any] ?? [:]
+            let identifiers = Set(installed.keys)
+            DispatchQueue.main.async {
+                installedBundleIDs = identifiers
+                checkingGameBundles = false
             }
         }
     }
@@ -61,9 +160,9 @@ struct RepositoryHomeView: View {
             }
             Spacer()
             Button {
+                refreshGameBundles()
                 Task {
                     await store.refreshAllAndWait()
-                    rebuildFeed()
                 }
             } label: {
                 Image(systemName: "arrow.clockwise")
@@ -120,50 +219,13 @@ struct RepositoryHomeView: View {
         .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
-    @ViewBuilder
-    private var packageSection: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            sectionHeader("repository.for_you")
-            if feed.isEmpty {
-                emptyContent
-            } else {
-                VStack(spacing: 11) {
-                    ForEach(Array(feed.prefix(4))) { record in
-                        NavigationLink(value: record) {
-                            HStack(spacing: 14) {
-                                RepositoryPackageIcon(package: record.package, size: 66)
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(record.package.name)
-                                        .font(.system(size: 20, weight: .bold))
-                                        .foregroundStyle(.white)
-                                        .lineLimit(2)
-                                    Text(language.text("repository.home_package_meta", record.package.author, record.sourceName))
-                                        .font(.system(size: 14, weight: .medium))
-                                        .foregroundStyle(.green)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 4)
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(.white.opacity(0.7))
-                                    .frame(width: 40, height: 40)
-                                    .background(Color.white.opacity(0.1), in: Circle())
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(white: 0.085), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
-                        }
-                        .buttonStyle(RepositoryCardButtonStyle())
-                    }
-                }
-            }
-        }
-    }
-
     private var recentActivity: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                sectionHeader("logs.title")
+                Text(language.text("logs.title").uppercased())
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .tracking(3)
+                    .foregroundStyle(.white.opacity(0.62))
                 Spacer()
                 Button(language.text("home.view_all")) { onOpenLogs() }
                     .font(.system(size: 15, weight: .semibold))
@@ -191,63 +253,11 @@ struct RepositoryHomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color(white: 0.055), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
+        .padding(16)
+        .background(Color(white: 0.075), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
-    private var emptyContent: some View {
-        marketplaceEmpty(
-            systemImage: store.sources.isEmpty
-                ? "shippingbox.and.arrow.backward"
-                : "shippingbox",
-            titleKey: store.sources.isEmpty
-                ? "repository.no_sources_title"
-                : "repository.no_packages_title",
-            messageKey: store.sources.isEmpty
-                ? "repository.home_no_sources_message"
-                : "repository.no_packages_message"
-        )
-    }
-
-    private func sectionHeader(_ key: String) -> some View {
-        Text(language.text(key))
-            .font(.title3.weight(.bold))
-            .foregroundStyle(.primary)
-            .textCase(nil)
-    }
-
-    private func marketplaceEmpty(
-        systemImage: String,
-        titleKey: String,
-        messageKey: String
-    ) -> some View {
-        VStack(spacing: 12) {
-            Image(systemName: systemImage)
-                .font(.system(size: AppTheme.emptyIconSize, weight: .light))
-                .foregroundStyle(AppTheme.accent)
-            Text(language.text(titleKey))
-                .font(.headline)
-            Text(language.text(messageKey))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 48)
-        .background(
-            Color(uiColor: .systemBackground),
-            in: RoundedRectangle(
-                cornerRadius: AppTheme.contentCardCornerRadius,
-                style: .continuous
-            )
-        )
-        .overlay {
-            AppCardBorder()
-        }
-    }
-
-    private func rebuildFeed() {
-        feed = PackageRepositoryFeedPolicy.home(store.packages)
-    }
 }
 
 struct RepositoryNewView: View {

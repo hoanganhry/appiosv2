@@ -650,6 +650,8 @@
 "wallpaper.error.restore" = "3105 无法安全移除此安装中的全部描述符。";
 "wallpaper.error.unknown" = "发生意外错误。请查看会话日志了解详情。";
 "repository.for_you" = "为你推荐";
+"repository.choose_game" = "选择游戏";
+"repository.games_refresh_hint" = "轻点刷新以再次检查。";
 "repository.new" = "最新";
 "repository.new_empty_title" = "暂无新软件包";
 "repository.new_empty_message" = "带有 publishedAt 日期的软件包会按最新优先显示在这里。";
@@ -673,9 +675,9 @@
 "home.refresh" = "刷新";
 "accessibility.copy" = "复制设备信息";
 "settings.game_bundles" = "游戏 Bundle";
-"settings.game_bundle_footer" = "状态依据设备上是否检测到游戏 Bundle。";
+"settings.game_bundle_footer" = "iOS 提供的已安装应用列表可能不完整。如果这里无法确认，请在“文件”标签中检查应用。";
 "settings.check_games" = "重新检测游戏";
 "settings.game_checking" = "正在检测…";
 "settings.game_ready" = "已就绪";
-"settings.game_missing" = "未检测到";
+"settings.game_unverified" = "无法确认";
 "settings.hide_files_tab" = "隐藏文件标签";
