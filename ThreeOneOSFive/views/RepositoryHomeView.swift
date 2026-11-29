@@ -7,6 +7,8 @@ struct RepositoryHomeView: View {
     @EnvironmentObject private var store: PackageRepositoryStore
     @ObservedObject private var appLog = AppLog.shared
     @State private var copiedDeviceInfo = false
+    @State private var deviceCode = HoangXuanTuAccount.loadDeviceCode()
+    @State private var storedAPIKey = HoangXuanTuAccount.loadAPIKey()
     @State private var installedBundleIDs: Set<String> = []
     @State private var checkingGameBundles = false
     @AppStorage("selectedGameBundleID") private var selectedGameBundleID = "com.garena.ffvn"
@@ -24,7 +26,7 @@ struct RepositoryHomeView: View {
     var body: some View {
         NavigationStack(path: $gameNavigationPath) {
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 22) {
+                LazyVStack(alignment: .leading, spacing: 12) {
                     profileHeader
                     deviceCard
                     gameSelection
@@ -32,9 +34,9 @@ struct RepositoryHomeView: View {
                 }
                 .frame(maxWidth: 620)
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 20)
-                .padding(.top, 14)
-                .padding(.bottom, 28)
+                .padding(.horizontal, 13)
+                .padding(.top, 10)
+                .padding(.bottom, 18)
             }
             .background(Color.black.ignoresSafeArea())
             .refreshable {
@@ -52,18 +54,22 @@ struct RepositoryHomeView: View {
             .onAppear {
                 store.refreshAllIfNeeded()
                 refreshGameBundles()
+                refreshAccountInfo()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .hoangXuanTuAccountDidChange)) { _ in
+                refreshAccountInfo()
             }
         }
     }
 
     private var gameSelection: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(language.text("repository.choose_game").uppercased())
-                .font(.system(size: 19, weight: .bold, design: .rounded))
-                .tracking(3)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .tracking(2.2)
                 .foregroundStyle(.white.opacity(0.62))
 
-            VStack(spacing: 12) {
+            VStack(spacing: 8) {
                 ForEach(gameChoices) { game in
                     Button {
                         selectedGameBundleID = game.bundleID
@@ -71,8 +77,8 @@ struct RepositoryHomeView: View {
                     } label: {
                         HStack(spacing: 16) {
                             gameIcon(for: game.bundleID)
-                                .frame(width: 56, height: 56)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .frame(width: 48, height: 48)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 .overlay(alignment: .topTrailing) {
                                     Circle()
                                         .fill(installedBundleIDs.contains(game.bundleID) ? Color.green : Color.orange)
@@ -83,7 +89,7 @@ struct RepositoryHomeView: View {
 
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(game.name)
-                                    .font(.system(size: 18, weight: .bold))
+                                .font(.system(size: 16, weight: .bold))
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.85)
@@ -94,27 +100,27 @@ struct RepositoryHomeView: View {
                                             ? "settings.game_ready"
                                             : "settings.game_unverified")
                                 ))
-                                .font(.system(size: 14, weight: .medium))
+                                .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(installedBundleIDs.contains(game.bundleID) ? Color.green : .orange)
                             }
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundStyle(.white.opacity(0.75))
-                                .frame(width: 32, height: 32)
+                                .frame(width: 28, height: 28)
                                 .background(Color.white.opacity(0.12), in: Circle())
                         }
-                        .padding(12)
+                        .padding(9)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(white: 0.085), in: RoundedRectangle(cornerRadius: 21, style: .continuous))
+                        .background(Color(white: 0.085), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .stroke(
                                     selectedGameBundleID == game.bundleID ? Color.red.opacity(0.45) : Color.clear,
                                     lineWidth: 1
                                 )
                         }
-                        .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
+                        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selectedGameBundleID == game.bundleID ? .isSelected : [])
@@ -122,7 +128,7 @@ struct RepositoryHomeView: View {
             }
 
             Text(language.text("repository.games_refresh_hint"))
-                .font(.system(size: 16, weight: .regular))
+                .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(.white.opacity(0.5))
         }
     }
@@ -178,30 +184,23 @@ struct RepositoryHomeView: View {
     }
 
     private var profileHeader: some View {
-        HStack(spacing: 12) {
-            AppLogo(size: 46)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("3105")
-                    .font(.system(size: 25, weight: .bold))
-                    .foregroundStyle(.white)
-                Text(language.text("home.subtitle"))
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .lineLimit(1)
-            }
+        HStack(spacing: 9) {
+            AppLogo(size: 40)
+            Text("Ho\u{00E0}ng Xu\u{00E2}n T\u{00FA}")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(.white)
             Spacer()
             Button {
                 refreshGameBundles()
-                Task {
-                    await store.refreshAllAndWait()
-                }
+                refreshAccountInfo()
+                Task { await store.refreshAllAndWait() }
             } label: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 22, weight: .medium))
+                    .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.38), lineWidth: 1))
+                    .frame(width: 40, height: 40)
+                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 11))
+                    .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.red.opacity(0.38), lineWidth: 1))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(language.text("home.refresh"))
@@ -210,83 +209,90 @@ struct RepositoryHomeView: View {
     }
 
     private var deviceCard: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 17, style: .continuous)
-                    .fill(Color.red.opacity(0.16))
-                Image(systemName: "iphone.gen3")
-                    .font(.system(size: 27, weight: .semibold))
-                    .foregroundStyle(Color(red: 1, green: 0.22, blue: 0.32))
-            }
-            .frame(width: 62, height: 62)
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text(language.text("home.device"))
-                    .font(.system(size: 14, weight: .medium))
+        HStack(spacing: 10) {
+            Image(systemName: "number")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color(red: 1, green: 0.22, blue: 0.32))
+                .frame(width: 42, height: 42)
+                .background(Color.red.opacity(0.16), in: RoundedRectangle(cornerRadius: 11))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(language.text("home.device_code"))
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.55))
-                Text("\(AppInfo.displayMachineName) · iOS \(AppInfo.osVersion)")
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                Text(deviceCode ?? language.text(storedAPIKey == nil ? "home.api_key_missing" : "home.device_code_missing"))
+                    .font(.system(size: 14, weight: .bold, design: .monospaced))
                     .foregroundStyle(.white)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(language.text(storedAPIKey == nil ? "home.api_key_missing" : "home.api_key_saved"))
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(storedAPIKey == nil ? Color.orange : Color.green)
             }
-            Spacer(minLength: 2)
+            Spacer(minLength: 0)
             Button {
-                UIPasteboard.general.string = "\(AppInfo.displayMachineName) · iOS \(AppInfo.osVersion) (\(AppInfo.osBuild))"
-                copiedDeviceInfo = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copiedDeviceInfo = false }
+                if let deviceCode {
+                    UIPasteboard.general.string = deviceCode
+                    copiedDeviceInfo = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copiedDeviceInfo = false }
+                } else {
+                    onOpenSettings()
+                }
             } label: {
-                Image(systemName: copiedDeviceInfo ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 19, weight: .semibold))
+                Image(systemName: copiedDeviceInfo && deviceCode != nil ? "checkmark" : (deviceCode == nil ? "key.fill" : "doc.on.doc"))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.red)
-                    .frame(width: 54, height: 54)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 17))
+                    .frame(width: 40, height: 40)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(language.text("accessibility.copy"))
+            .accessibilityLabel(language.text(deviceCode == nil ? "settings.api_key" : "accessibility.copy"))
         }
-        .padding(16)
-        .background(Color(white: 0.095), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+        .padding(11)
+        .background(Color(white: 0.095), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
+    private func refreshAccountInfo() {
+        deviceCode = HoangXuanTuAccount.loadDeviceCode()
+        storedAPIKey = HoangXuanTuAccount.loadAPIKey()
+    }
     private var recentActivity: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(language.text("logs.title").uppercased())
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .tracking(3)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .tracking(2.2)
                     .foregroundStyle(.white.opacity(0.62))
                 Spacer()
                 Button(language.text("home.view_all")) { onOpenLogs() }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 5)
                     .overlay(Capsule().stroke(Color.red.opacity(0.45), lineWidth: 1))
             }
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 7) {
                 if appLog.entries.isEmpty {
                     Text(language.text("logs.empty_title"))
                         .foregroundStyle(.white.opacity(0.55))
-                        .font(.system(size: 15, design: .monospaced))
+                        .font(.system(size: 12, design: .monospaced))
                 } else {
                     ForEach(Array(appLog.entries.suffix(4).reversed().enumerated()), id: \.offset) { _, entry in
                         Text(entry)
-                            .font(.system(size: 14, weight: .medium, design: .monospaced))
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
                             .foregroundStyle(entry.localizedCaseInsensitiveContains("error") ? .red : .green)
                             .lineLimit(1)
                             .truncationMode(.tail)
                     }
                 }
             }
-            .padding(16)
+            .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(white: 0.055), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(Color(white: 0.055), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
-        .padding(16)
-        .background(Color(white: 0.075), in: RoundedRectangle(cornerRadius: 25, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+        .padding(11)
+        .background(Color(white: 0.075), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
 }

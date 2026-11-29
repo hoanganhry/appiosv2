@@ -10,6 +10,12 @@ struct SettingsView: View {
     private var developerModeEnabled = false
     @AppStorage(FeatureVisibility.hideFilesTabStorageKey)
     private var hideFilesTab = false
+    @State private var activationKey = ""
+    @State private var storedAPIKey = HoangXuanTuAccount.loadAPIKey()
+    @State private var keyInfo: HoangXuanTuKeyInfo?
+    @State private var isCheckingAPIKey = false
+    @State private var accountMessage: String?
+    @State private var accountSucceeded = false
 
     var showsDoneButton = true
 
@@ -25,7 +31,7 @@ struct SettingsView: View {
                         AppLogo()
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("3105").font(.headline)
+                            Text("Hoàng Xuân Tú").font(.headline)
                             Text(language.text("common.version", appVersion))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -85,6 +91,51 @@ struct SettingsView: View {
                 Section(language.text("common.device")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
+                }
+
+                Section(language.text("settings.api_key")) {
+                    if isCheckingAPIKey {
+                        ProgressView(language.text("settings.api_key_checking"))
+                    } else if let storedAPIKey, let keyInfo {
+                        LabeledContent(language.text("settings.api_key_value"), value: keyInfo.maskedKey)
+                        LabeledContent(
+                            language.text("settings.api_key_status"),
+                            value: language.text(keyInfo.isActive ? "settings.active" : "settings.inactive")
+                        )
+                        .foregroundStyle(keyInfo.isActive ? Color.green : Color.red)
+                        LabeledContent(language.text("settings.api_key_expiry"), value: keyInfo.expiresAt)
+                        if let deviceCode = HoangXuanTuAccount.loadDeviceCode() {
+                            LabeledContent(language.text("home.device_code"), value: deviceCode)
+                                .textSelection(.enabled)
+                        }
+                        Button(language.text("settings.api_key_remove"), role: .destructive) {
+                            do {
+                                try HoangXuanTuAccount.deleteAPIKey()
+                                self.storedAPIKey = nil
+                                self.keyInfo = nil
+                                NotificationCenter.default.post(name: .hoangXuanTuAccountDidChange, object: nil)
+                            } catch {
+                                showAccountMessage(error.localizedDescription, success: false)
+                            }
+                        }
+                    } else {
+                        SecureField(language.text("settings.api_key_placeholder"), text: $activationKey)
+                            .textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled()
+                        Button {
+                            validateAPIKey()
+                        } label: {
+                            Label(language.text("settings.api_key_validate"), systemImage: "checkmark.shield.fill")
+                        }
+                        .disabled(activationKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    if let accountMessage {
+                        Text(accountMessage)
+                            .font(.caption)
+                            .foregroundStyle(accountSucceeded ? Color.green : Color.red)
+                    }
+                } footer: {
+                    Text(language.text("settings.api_key_footer"))
                 }
 
                 Section {
@@ -158,6 +209,11 @@ struct SettingsView: View {
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
             .preferredColorScheme(.dark)
+            .controlSize(.small)
+            .onAppear { loadAccountKeyInfo() }
+            .onReceive(NotificationCenter.default.publisher(for: .hoangXuanTuAccountDidChange)) { _ in
+                loadAccountKeyInfo()
+            }
             .toolbar {
                 if showsDoneButton {
                     ToolbarItem(placement: .navigationBarTrailing) {
@@ -174,6 +230,47 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "AppReleaseDisplayVersion") as? String
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
             ?? "1.0"
+    }
+
+    private func loadAccountKeyInfo() {
+        storedAPIKey = HoangXuanTuAccount.loadAPIKey()
+        guard let storedAPIKey else {
+            keyInfo = nil
+            return
+        }
+        isCheckingAPIKey = true
+        Task { @MainActor in
+            defer { isCheckingAPIKey = false }
+            do {
+                keyInfo = try await HoangXuanTuAccount.validateAPIKey(storedAPIKey)
+            } catch {
+                keyInfo = nil
+                showAccountMessage(error.localizedDescription, success: false)
+            }
+        }
+    }
+
+    private func validateAPIKey() {
+        guard !activationKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !isCheckingAPIKey else { return }
+        isCheckingAPIKey = true
+        Task { @MainActor in
+            defer { isCheckingAPIKey = false }
+            do {
+                keyInfo = try await HoangXuanTuAccount.validateAPIKey(activationKey)
+                storedAPIKey = HoangXuanTuAccount.loadAPIKey()
+                activationKey = ""
+                showAccountMessage(language.text("settings.api_key_valid"), success: true)
+                NotificationCenter.default.post(name: .hoangXuanTuAccountDidChange, object: nil)
+            } catch {
+                showAccountMessage(error.localizedDescription, success: false)
+            }
+        }
+    }
+
+    private func showAccountMessage(_ message: String, success: Bool) {
+        accountMessage = message
+        accountSucceeded = success
     }
 
     private func versionLabel(

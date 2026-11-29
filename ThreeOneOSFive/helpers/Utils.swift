@@ -2,6 +2,11 @@ import Foundation
 import UIKit
 import Darwin
 import Combine
+import Security
+
+extension Notification.Name {
+    static let hoangXuanTuAccountDidChange = Notification.Name("HoangXuanTuAccountDidChange")
+}
 
 // MARK: - Global logger
 class AppLog: ObservableObject {
@@ -12,6 +17,124 @@ class AppLog: ObservableObject {
     }
 }
 func log(_ msg: String) { AppLog.shared.append("[3105] \(msg)") }
+
+struct HoangXuanTuKeyInfo {
+    let maskedKey: String
+    let isActive: Bool
+    let expiresAt: String
+}
+
+enum HoangXuanTuAccount {
+    private static let service = "com.apple.mobile.MobileHouseArrest.user-management"
+    private static let keyAccount = "api-key"
+    private static let deviceCodeAccount = "registered-device-code"
+    private static let baseURL = URL(string: "https://sever-1niw.onrender.com/")!
+
+    static func loadAPIKey() -> String? { load(account: keyAccount) }
+    static func loadDeviceCode() -> String? { load(account: deviceCodeAccount) }
+
+    static func saveAPIKey(_ value: String) throws {
+        try save(value.trimmingCharacters(in: .whitespacesAndNewlines), account: keyAccount)
+    }
+
+    static func deleteAPIKey() throws {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: keyAccount
+        ]
+        let status = SecItemDelete(query as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+    }
+
+    static func validateAPIKey(_ rawKey: String) async throws -> HoangXuanTuKeyInfo {
+        let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { throw URLError(.userAuthenticationRequired) }
+        var request = URLRequest(url: baseURL.appendingPathComponent("api/key-info"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["key": key])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              object["success"] as? Bool == true else {
+            let message = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["message"] as? String
+                ?? "API key không hợp lệ hoặc máy chủ không phản hồi."
+            throw NSError(domain: "HoangXuanTuAccount", code: httpCode(response), userInfo: [NSLocalizedDescriptionKey: message])
+        }
+
+        let active = (object["active"] as? Bool)
+            ?? (object["is_active"] as? Bool)
+            ?? ((object["status"] as? String)?.lowercased() == "active")
+        let rawExpiration = object["expires_at"] as? String
+            ?? object["expiresAt"] as? String
+            ?? object["expiration"] as? String
+            ?? ""
+        let shownKey = object["key_code"] as? String ?? object["keyCode"] as? String ?? key
+        let info = HoangXuanTuKeyInfo(
+            maskedKey: mask(shownKey),
+            isActive: active,
+            expiresAt: rawExpiration.isEmpty ? "Không rõ" : rawExpiration
+        )
+        try saveAPIKey(key)
+        if let code = object["device_code"] as? String, !code.isEmpty {
+            try save(code, account: deviceCodeAccount)
+        }
+        return info
+    }
+
+    private static func httpCode(_ response: URLResponse) -> Int {
+        (response as? HTTPURLResponse)?.statusCode ?? -1
+    }
+
+    private static func mask(_ key: String) -> String {
+        guard key.count > 6 else { return String(repeating: "•", count: key.count) }
+        return "\(key.prefix(3))••••\(key.suffix(3))"
+    }
+
+    private static func load(account: String) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data,
+              let value = String(data: data, encoding: .utf8), !value.isEmpty else { return nil }
+        return value
+    }
+
+    private static func save(_ value: String, account: String) throws {
+        guard !value.isEmpty else { throw URLError(.userAuthenticationRequired) }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let update: [String: Any] = [
+            kSecValueData as String: Data(value.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
+        let status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if status == errSecSuccess { return }
+        guard status == errSecItemNotFound else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(status))
+        }
+        var item = query
+        update.forEach { item[$0.key] = $0.value }
+        let addStatus = SecItemAdd(item as CFDictionary, nil)
+        guard addStatus == errSecSuccess else {
+            throw NSError(domain: NSOSStatusErrorDomain, code: Int(addStatus))
+        }
+    }
+}
 
 // Retain the pipe for the app's lifetime so stdout/stderr stay redirected.
 private var logCapturePipe: Pipe?
