@@ -654,6 +654,17 @@
 "repository.games_refresh_hint" = "Tap refresh to check again.";
 "repository.game_launch_failed_title" = "Could Not Open Game";
 "repository.game_launch_failed" = "3105 could not open %@. Check that the game is installed.";
+"repository.game_actions_title" = "Game Actions";
+"repository.game_inject_section" = "Inject";
+"repository.game_inject" = "Inject";
+"repository.game_clean_files" = "Clean Files";
+"repository.game_no_patches" = "No .3105 patch targets this game yet. Create or import a patch for this game in the Patches tab.";
+"repository.game_open_patches" = "Open Patches";
+"repository.game_no_files_to_clean" = "There are no active patches for this game to clean up.";
+"repository.game_open" = "Open Game";
+"repository.game_multitarget_cleanup" = "This patch targets multiple apps. Restore it in Patches to avoid changing another game's data.";
+"repository.game_patch_active" = "Patch active";
+"repository.game_patch_ready" = "Ready to inject";
 "repository.new" = "New";
 "repository.new_empty_title" = "No New Packages";
 "repository.new_empty_message" = "Packages with a publishedAt date appear here, newest first.";

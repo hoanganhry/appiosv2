@@ -654,6 +654,17 @@
 "repository.games_refresh_hint" = "Nhấn làm mới để tìm lại.";
 "repository.game_launch_failed_title" = "Không mở được game";
 "repository.game_launch_failed" = "3105 không thể mở %@. Hãy kiểm tra game đã được cài đặt.";
+"repository.game_actions_title" = "Công cụ game";
+"repository.game_inject_section" = "Inject";
+"repository.game_inject" = "Inject";
+"repository.game_clean_files" = "Dọn tệp";
+"repository.game_no_patches" = "Chưa có gói patch .3105 áp dụng cho game này. Hãy tạo hoặc nhập patch có bundle ID của game trong mục Patch.";
+"repository.game_open_patches" = "Mở mục Patch";
+"repository.game_no_files_to_clean" = "Không có patch riêng cho game này cần dọn.";
+"repository.game_open" = "Mở game";
+"repository.game_multitarget_cleanup" = "Patch này gồm nhiều bundle. Hãy khôi phục trong mục Patch để không dọn nhầm dữ liệu game khác.";
+"repository.game_patch_active" = "Patch đang hoạt động";
+"repository.game_patch_ready" = "Sẵn sàng inject";
 "repository.new" = "Mới nhất";
 "repository.new_empty_title" = "Chưa có patch mới";
 "repository.new_empty_message" = "Patch có ngày publishedAt sẽ xuất hiện tại đây, mới nhất trước.";

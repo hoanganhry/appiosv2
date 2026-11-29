@@ -129,7 +129,8 @@ struct ContentView: View {
         case .home:
             RepositoryHomeView(
                 onOpenSettings: openSettings,
-                onOpenLogs: openLogs
+                onOpenLogs: openLogs,
+                onOpenPatches: { tabNavigation.select(AppSection.installed.rawValue) }
             )
         case .new:
             RepositoryNewView(

@@ -8,20 +8,21 @@ struct RepositoryHomeView: View {
     @State private var copiedDeviceInfo = false
     @State private var installedBundleIDs: Set<String> = []
     @State private var checkingGameBundles = false
-    @State private var gameLaunchError: String?
     @AppStorage("selectedGameBundleID") private var selectedGameBundleID = "com.garena.ffvn"
+    @State private var gameNavigationPath: [RepositoryGameChoice] = []
 
     private let gameChoices = [
-        ("Free Fire VN", "com.garena.ffvn"),
-        ("Free Fire MAX", "com.dts.freefiremax"),
-        ("Free Fire TH", "com.dts.freefireth")
+        RepositoryGameChoice(name: "Free Fire VN", bundleID: "com.garena.ffvn"),
+        RepositoryGameChoice(name: "Free Fire MAX", bundleID: "com.dts.freefiremax"),
+        RepositoryGameChoice(name: "Free Fire TH", bundleID: "com.dts.freefireth")
     ]
 
     let onOpenSettings: () -> Void
     let onOpenLogs: () -> Void
+    let onOpenPatches: () -> Void
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $gameNavigationPath) {
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     profileHeader
@@ -42,18 +43,12 @@ struct RepositoryHomeView: View {
             }
             .toolbar(.hidden, for: .navigationBar)
             .preferredColorScheme(.dark)
-            .alert(
-                language.text("repository.game_launch_failed_title"),
-                isPresented: Binding(
-                    get: { gameLaunchError != nil },
-                    set: { if !$0 { gameLaunchError = nil } }
+            .navigationDestination(for: RepositoryGameChoice.self) { game in
+                RepositoryGameActionsView(
+                    game: game,
+                    isInstalled: installedBundleIDs.contains(game.bundleID),
+                    onOpenPatches: onOpenPatches
                 )
-            ) {
-                Button(language.text("common.ok"), role: .cancel) {
-                    gameLaunchError = nil
-                }
-            } message: {
-                Text(language.text("repository.game_launch_failed", gameLaunchError ?? ""))
             }
             .onAppear {
                 store.refreshAllIfNeeded()
@@ -70,29 +65,25 @@ struct RepositoryHomeView: View {
                 .foregroundStyle(.white.opacity(0.62))
 
             VStack(spacing: 12) {
-                ForEach(gameChoices.indices, id: \.self) { index in
-                    let game = gameChoices[index]
+                ForEach(gameChoices) { game in
                     Button {
-                        selectedGameBundleID = game.1
-                        if !openApplicationForBundleID(game.1) {
-                            gameLaunchError = game.0
-                            refreshGameBundles()
-                        }
+                        selectedGameBundleID = game.bundleID
+                        gameNavigationPath.append(game)
                     } label: {
                         HStack(spacing: 16) {
-                            gameIcon(for: game.1)
+                            gameIcon(for: game.bundleID)
                                 .frame(width: 56, height: 56)
                                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 .overlay(alignment: .topTrailing) {
                                     Circle()
-                                        .fill(installedBundleIDs.contains(game.1) ? Color.green : Color.orange)
+                                        .fill(installedBundleIDs.contains(game.bundleID) ? Color.green : Color.orange)
                                         .frame(width: 13, height: 13)
                                         .overlay(Circle().stroke(Color.black, lineWidth: 2))
                                         .offset(x: 3, y: -3)
                                 }
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(game.0)
+                                Text(game.name)
                                     .font(.system(size: 18, weight: .bold))
                                     .foregroundStyle(.white)
                                     .lineLimit(1)
@@ -100,12 +91,12 @@ struct RepositoryHomeView: View {
                                 Text(language.text(
                                     checkingGameBundles
                                         ? "settings.game_checking"
-                                        : (installedBundleIDs.contains(game.1)
+                                        : (installedBundleIDs.contains(game.bundleID)
                                             ? "settings.game_ready"
                                             : "settings.game_unverified")
                                 ))
                                 .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(installedBundleIDs.contains(game.1) ? Color.green : .orange)
+                                .foregroundStyle(installedBundleIDs.contains(game.bundleID) ? Color.green : .orange)
                             }
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
@@ -120,14 +111,14 @@ struct RepositoryHomeView: View {
                         .overlay {
                             RoundedRectangle(cornerRadius: 21, style: .continuous)
                                 .stroke(
-                                    selectedGameBundleID == game.1 ? Color.red.opacity(0.45) : Color.clear,
+                                    selectedGameBundleID == game.bundleID ? Color.red.opacity(0.45) : Color.clear,
                                     lineWidth: 1
                                 )
                         }
                         .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(selectedGameBundleID == game.1 ? .isSelected : [])
+                    .accessibilityAddTraits(selectedGameBundleID == game.bundleID ? .isSelected : [])
                 }
             }
 
@@ -154,7 +145,7 @@ struct RepositoryHomeView: View {
     private func refreshGameBundles() {
         guard !checkingGameBundles else { return }
         checkingGameBundles = true
-        let bundleIDsToCheck = gameChoices.map(\.1)
+        let bundleIDsToCheck = gameChoices.map(\.bundleID)
         DispatchQueue.global(qos: .userInitiated).async {
             // Use the same API, MCM, and container-metadata sources as the Files tab.
             let apiApps = ContainerStore.installedAppsFromAPI()
@@ -299,6 +290,338 @@ struct RepositoryHomeView: View {
         .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
+}
+
+private struct RepositoryGameChoice: Hashable, Identifiable {
+    let name: String
+    let bundleID: String
+
+    var id: String { bundleID }
+}
+
+private struct RepositoryGameActionsView: View {
+    @Environment(\.appLanguage) private var language
+    @EnvironmentObject private var patchStore: PatchProjectStore
+
+    let game: RepositoryGameChoice
+    let isInstalled: Bool
+    let onOpenPatches: () -> Void
+
+    @State private var patchToInject: PatchLibraryItem?
+    @State private var showsInjectConfirmation = false
+    @State private var showsCleanupConfirmation = false
+    @State private var operationInProgress = false
+    @State private var operationMessage: String?
+    @State private var operationSucceeded = true
+
+    private var compatiblePatches: [PatchLibraryItem] {
+        patchStore.items.filter { item in
+            guard let project = item.project else { return false }
+            return project.rules.contains { $0.bundleID == game.bundleID }
+                || project.directories.contains { $0.bundleID == game.bundleID }
+        }
+    }
+
+    private var cleanablePatches: [PatchLibraryItem] {
+        compatiblePatches.filter { item in
+            guard let receipt = DevicePatchService.latestReceipt(projectID: item.id),
+                  let bundleIDs = try? PatchTransaction.requiredBundleIdentifiers(for: receipt) else {
+                return false
+            }
+            return Set(bundleIDs) == Set([game.bundleID])
+        }
+    }
+
+    private var activePatchesForGame: [PatchLibraryItem] {
+        compatiblePatches.filter { item in
+            guard let receipt = DevicePatchService.latestReceipt(projectID: item.id),
+                  let bundleIDs = try? PatchTransaction.requiredBundleIdentifiers(for: receipt) else {
+                return false
+            }
+            return bundleIDs.contains(game.bundleID)
+        }
+    }
+
+    private var multiTargetPatchesForGame: [PatchLibraryItem] {
+        let cleanableIDs = Set(cleanablePatches.map(\.id))
+        return activePatchesForGame.filter { !cleanableIDs.contains($0.id) }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                identityCard
+
+                Button {
+                    if !openApplicationForBundleID(game.bundleID) {
+                        operationSucceeded = false
+                        operationMessage = language.text("repository.game_launch_failed", game.name)
+                    }
+                } label: {
+                    Label(language.text("repository.game_open"), systemImage: "play.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(13)
+                        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .disabled(!isInstalled)
+
+                Text(language.text("repository.game_inject_section").uppercased())
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
+                    .tracking(2)
+                    .foregroundStyle(.white.opacity(0.62))
+
+                if patchStore.isBusy && compatiblePatches.isEmpty {
+                    ProgressView()
+                        .tint(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(22)
+                } else if compatiblePatches.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(language.text("repository.game_no_patches"))
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.58))
+                        Button(action: onOpenPatches) {
+                            Label(language.text("repository.game_open_patches"), systemImage: "shippingbox")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(12)
+                                .background(Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.white)
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
+                } else {
+                    ForEach(compatiblePatches) { item in
+                        patchActionCard(item)
+                    }
+                }
+
+                Button {
+                    showsCleanupConfirmation = true
+                } label: {
+                    if operationInProgress {
+                        ProgressView().tint(.white)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        Label(language.text("repository.game_clean_files"), systemImage: "trash")
+                            .font(.system(size: 16, weight: .semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white)
+                .padding(15)
+                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 15))
+                .disabled(cleanablePatches.isEmpty || operationInProgress || !isInstalled)
+
+                if !multiTargetPatchesForGame.isEmpty {
+                    Text(language.text("repository.game_multitarget_cleanup"))
+                        .font(.caption)
+                        .foregroundStyle(.orange.opacity(0.8))
+                } else if cleanablePatches.isEmpty && activePatchesForGame.isEmpty {
+                    Text(language.text("repository.game_no_files_to_clean"))
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.45))
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: 620, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color.black.ignoresSafeArea())
+        .navigationTitle(game.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(
+            language.text("patch.apply_confirm_title"),
+            isPresented: $showsInjectConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(language.text("repository.game_inject"), role: .destructive) {
+                if let patchToInject { inject(patchToInject) }
+            }
+            Button(language.text("common.cancel"), role: .cancel) { patchToInject = nil }
+        } message: {
+            Text(language.text("patch.apply_confirm_message"))
+        }
+        .confirmationDialog(
+            language.text("patch.restore_confirm_title"),
+            isPresented: $showsCleanupConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(language.text("repository.game_clean_files"), role: .destructive, action: cleanFiles)
+            Button(language.text("common.cancel"), role: .cancel) { }
+        } message: {
+            Text(language.text("patch.restore_confirm_message"))
+        }
+        .alert(
+            language.text(operationSucceeded ? "common.done" : "common.failed"),
+            isPresented: Binding(
+                get: { operationMessage != nil },
+                set: { if !$0 { operationMessage = nil } }
+            )
+        ) {
+            Button(language.text("common.ok"), role: .cancel) { operationMessage = nil }
+        } message: {
+            Text(operationMessage ?? "")
+        }
+    }
+
+    private var identityCard: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "gamecontroller.fill")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Color.red)
+                .frame(width: 48, height: 48)
+                .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(game.name).font(.headline)
+                Text(game.bundleID)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                Text(language.text(isInstalled ? "settings.game_ready" : "settings.game_unverified"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(isInstalled ? Color.green : Color.orange)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+    }
+
+    private func patchActionCard(_ item: PatchLibraryItem) -> some View {
+        let receipt = DevicePatchService.latestReceipt(projectID: item.id)
+        let isActive = receipt.flatMap {
+            try? PatchTransaction.requiredBundleIdentifiers(for: $0)
+        }?.contains(game.bundleID) == true
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(item.project?.name ?? language.text("patch.locked_project"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(language.text(isActive ? "repository.game_patch_active" : "repository.game_patch_ready"))
+                    .font(.caption)
+                    .foregroundStyle(isActive ? Color.green : Color.white.opacity(0.55))
+            }
+            Spacer(minLength: 8)
+            Button {
+                patchToInject = item
+                showsInjectConfirmation = true
+            } label: {
+                if operationInProgress {
+                    ProgressView().tint(.black)
+                } else {
+                    Text(language.text("repository.game_inject"))
+                        .font(.caption.weight(.bold))
+                }
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.black)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(Color.white, in: Capsule())
+            .disabled(isActive || operationInProgress || !isInstalled)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func inject(_ item: PatchLibraryItem) {
+        guard let baseProject = item.project,
+              baseProject.allBundleIdentifiers.contains(game.bundleID),
+              !operationInProgress else { return }
+        operationInProgress = true
+        let targetBundleID = game.bundleID
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                let sourceProject = item.summary.schemaVersion >= 2 && item.canInspectContents
+                    ? try PatchProjectLibrary.synchronizeWorkspace(item: item)
+                    : baseProject
+                let gameProject = PatchProject(
+                    id: sourceProject.id,
+                    name: sourceProject.name,
+                    author: sourceProject.author,
+                    isPrivate: sourceProject.isPrivate,
+                    createdAt: sourceProject.createdAt,
+                    updatedAt: sourceProject.updatedAt,
+                    bundleIdentifiers: [targetBundleID],
+                    directories: sourceProject.directories.filter { $0.bundleID == targetBundleID },
+                    rules: sourceProject.rules.filter { $0.bundleID == targetBundleID }
+                )
+                _ = try DevicePatchService.apply(project: gameProject)
+                await MainActor.run {
+                    patchStore.reload()
+                    operationInProgress = false
+                    operationSucceeded = true
+                    operationMessage = language.text("patch.applied_message")
+                    patchToInject = nil
+                }
+            } catch {
+                await MainActor.run {
+                    operationInProgress = false
+                    operationSucceeded = false
+                    operationMessage = localizedError(error, item: item)
+                    patchToInject = nil
+                }
+            }
+        }
+    }
+
+    private func cleanFiles() {
+        let itemsToClean = cleanablePatches
+        let patches = itemsToClean.compactMap { item -> PatchTransactionReceipt? in
+            DevicePatchService.latestReceipt(projectID: item.id)
+        }
+        guard !patches.isEmpty, !operationInProgress else { return }
+        let containsPrivatePatch = itemsToClean.contains {
+            $0.project?.isPrivate == true && !$0.isAuthorCopy
+        }
+        operationInProgress = true
+
+        Task.detached(priority: .userInitiated) {
+            do {
+                for receipt in patches {
+                    try DevicePatchService.restore(receipt: receipt)
+                }
+                await MainActor.run {
+                    patchStore.reload()
+                    operationInProgress = false
+                    operationSucceeded = true
+                    operationMessage = language.text("patch.restored_message")
+                }
+            } catch {
+                await MainActor.run {
+                    operationInProgress = false
+                    operationSucceeded = false
+                    operationMessage = containsPrivatePatch
+                        ? language.text("patch.error.private_operation")
+                        : localizedError(error)
+                }
+            }
+        }
+    }
+
+    private func localizedError(_ error: Error, item: PatchLibraryItem? = nil) -> String {
+        guard let patchError = error as? PatchPackageError else {
+            return error.localizedDescription
+        }
+        if item?.project?.isPrivate == true, item?.isAuthorCopy == false {
+            return language.text("patch.error.private_operation")
+        }
+        if let argument = patchError.localizationArgument {
+            return language.text(patchError.localizationKey, argument)
+        }
+        return language.text(patchError.localizationKey)
+    }
 }
 
 struct RepositoryNewView: View {
