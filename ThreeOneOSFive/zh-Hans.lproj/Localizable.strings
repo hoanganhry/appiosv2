@@ -677,4 +677,4 @@
 "settings.check_games" = "重新检测游戏";
 "settings.game_checking" = "正在检测…";
 "settings.game_ready" = "已就绪";
-"settings.game_waiting" = "等待运行 exploit";
+"settings.game_missing" = "未检测到";

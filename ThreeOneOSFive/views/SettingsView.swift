@@ -284,7 +284,7 @@ private struct GameBundleStatusRow: View {
                 Text(language.text(
                     isChecking
                         ? "settings.game_checking"
-                        : (isInstalled ? "settings.game_ready" : "settings.game_waiting")
+                        : (isInstalled ? "settings.game_ready" : "settings.game_missing")
                 ))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isChecking ? Color.secondary : (isInstalled ? Color.green : Color.red))

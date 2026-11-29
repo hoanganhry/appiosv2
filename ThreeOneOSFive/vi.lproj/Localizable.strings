@@ -677,4 +677,4 @@
 "settings.check_games" = "Kiểm tra lại game";
 "settings.game_checking" = "Đang kiểm tra...";
 "settings.game_ready" = "Sẵn sàng";
-"settings.game_waiting" = "Đang chờ chạy exploit";
+"settings.game_missing" = "Chưa phát hiện";
