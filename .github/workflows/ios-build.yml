@@ -26,9 +26,16 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
           build
 
-      - name: Upload app artifact
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/3105.app build/Payload/
+          cd build
+          zip -qr 3105-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 3105-unsigned-app
-          path: build/DerivedData/Build/Products/Release-iphoneos/3105.app
+          name: 3105-unsigned-ipa
+          path: build/3105-unsigned.ipa
           if-no-files-found: error
