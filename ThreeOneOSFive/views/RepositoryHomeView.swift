@@ -136,9 +136,32 @@ struct RepositoryHomeView: View {
     private func refreshGameBundles() {
         guard !checkingGameBundles else { return }
         checkingGameBundles = true
+        let bundleIDsToCheck = gameChoices.map(\.1)
         DispatchQueue.global(qos: .userInitiated).async {
-            let installed = installedAppInfo() as? [String: Any] ?? [:]
-            let identifiers = Set(installed.keys)
+            // Use the same API, MCM, and container-metadata sources as the Files tab.
+            let apiApps = ContainerStore.installedAppsFromAPI()
+            let targetBundleIDs = Set(bundleIDsToCheck)
+            let dynamicIdentifiers = Set(ContainerStore.dynamicAppIdentifiers())
+                .intersection(targetBundleIDs)
+            let mcmCandidateApps = ContainerStore.installedAppsFromMHACandidates(
+                identifiers: bundleIDsToCheck
+            )
+            let filesystemApps = ContainerStore.containersFromFilesystem()
+            let filesystemMetadataIDs = Set(filesystemApps.compactMap { app -> String? in
+                guard let bundleID = ContainerStore.readContainerMetadata(
+                    containerPath: app.containerPath
+                )?.bundleID,
+                      targetBundleIDs.contains(bundleID) else {
+                    return nil
+                }
+                return bundleID
+            })
+            var identifiers = Set(
+                apiApps.map(\.bundleID)
+                    + mcmCandidateApps.map(\.bundleID)
+            )
+            identifiers.formUnion(dynamicIdentifiers)
+            identifiers.formUnion(filesystemMetadataIDs)
             DispatchQueue.main.async {
                 installedBundleIDs = identifiers
                 checkingGameBundles = false
