@@ -672,3 +672,9 @@
 "home.view_all" = "View all";
 "home.refresh" = "Refresh";
 "accessibility.copy" = "Copy device information";
+"settings.game_bundles" = "Game bundles";
+"settings.game_bundle_footer" = "Status reflects whether the game bundle was found on this device.";
+"settings.check_games" = "Check games again";
+"settings.game_checking" = "Checking...";
+"settings.game_ready" = "Ready";
+"settings.game_waiting" = "Waiting to run exploit";

@@ -672,3 +672,9 @@
 "home.view_all" = "Xem tất cả";
 "home.refresh" = "Làm mới";
 "accessibility.copy" = "Sao chép thông tin thiết bị";
+"settings.game_bundles" = "Bundle game";
+"settings.game_bundle_footer" = "Trạng thái dựa trên bundle game được phát hiện trên thiết bị.";
+"settings.check_games" = "Kiểm tra lại game";
+"settings.game_checking" = "Đang kiểm tra...";
+"settings.game_ready" = "Sẵn sàng";
+"settings.game_waiting" = "Đang chờ chạy exploit";

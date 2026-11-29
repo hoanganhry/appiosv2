@@ -7,6 +7,7 @@ enum AppSection: Int, CaseIterable, Identifiable {
     case installed
     case files
     case search
+    case settings = 6
 
     var id: Int { rawValue }
 }
@@ -43,16 +44,11 @@ struct FeatureVisibility: Equatable {
     }
 
     var visibleSections: [AppSection] {
-        AppSection.allCases.filter(isVisible)
+        [.home, .settings]
     }
 
     func isVisible(_ section: AppSection) -> Bool {
-        switch section {
-        case .files:
-            return developerModeEnabled
-        default:
-            return true
-        }
+        section == .home || section == .settings
     }
 }
 

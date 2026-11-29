@@ -672,3 +672,9 @@
 "home.view_all" = "查看全部";
 "home.refresh" = "刷新";
 "accessibility.copy" = "复制设备信息";
+"settings.game_bundles" = "游戏 Bundle";
+"settings.game_bundle_footer" = "状态依据设备上是否检测到游戏 Bundle。";
+"settings.check_games" = "重新检测游戏";
+"settings.game_checking" = "正在检测…";
+"settings.game_ready" = "已就绪";
+"settings.game_waiting" = "等待运行 exploit";
