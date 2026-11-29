@@ -9,6 +9,8 @@ struct ContentView: View {
     @EnvironmentObject private var repositoryStore: PackageRepositoryStore
     @AppStorage(FeatureVisibility.developerModeStorageKey)
     private var developerModeEnabled = false
+    @AppStorage(FeatureVisibility.hideFilesTabStorageKey)
+    private var hideFilesTab = false
     @State private var tabNavigation: AppTabNavigationState
     @State private var showSettings = false
     @State private var showLogs = false
@@ -58,6 +60,9 @@ struct ContentView: View {
             if requestID != nil { tabNavigation.select(AppSection.installed.rawValue) }
         }
         .onChange(of: developerModeEnabled) { _ in
+            tabNavigation.reconcileSelection(with: featureVisibility)
+        }
+        .onChange(of: hideFilesTab) { _ in
             tabNavigation.reconcileSelection(with: featureVisibility)
         }
         .onAppear {
@@ -172,7 +177,10 @@ struct ContentView: View {
     }
 
     private var featureVisibility: FeatureVisibility {
-        FeatureVisibility(developerModeEnabled: developerModeActive)
+        FeatureVisibility(
+            developerModeEnabled: developerModeActive,
+            hideFilesTab: hideFilesTab
+        )
     }
 
     private var developerModeActive: Bool {

@@ -678,3 +678,4 @@
 "settings.game_checking" = "正在检测…";
 "settings.game_ready" = "已就绪";
 "settings.game_missing" = "未检测到";
+"settings.hide_files_tab" = "隐藏文件标签";

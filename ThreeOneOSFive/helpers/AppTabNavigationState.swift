@@ -36,19 +36,22 @@ struct OneShotPresentationGate: Equatable {
 struct FeatureVisibility: Equatable {
     static let cleanerStorageKey = "feature.cleaner.enabled"
     static let developerModeStorageKey = "feature.developer_mode.enabled"
+    static let hideFilesTabStorageKey = "feature.hide_files_tab.enabled"
 
     let developerModeEnabled: Bool
+    let hideFilesTab: Bool
 
-    init(developerModeEnabled: Bool) {
+    init(developerModeEnabled: Bool, hideFilesTab: Bool = false) {
         self.developerModeEnabled = developerModeEnabled
+        self.hideFilesTab = hideFilesTab
     }
 
     var visibleSections: [AppSection] {
-        [.home, .settings]
+        [.home] + (hideFilesTab ? [] : [.files]) + [.settings]
     }
 
     func isVisible(_ section: AppSection) -> Bool {
-        section == .home || section == .settings
+        section == .home || section == .settings || (section == .files && !hideFilesTab)
     }
 }
 

@@ -8,6 +8,8 @@ struct SettingsView: View {
     @AppStorage(FeatureVisibility.cleanerStorageKey) private var cleanerEnabled = true
     @AppStorage(FeatureVisibility.developerModeStorageKey)
     private var developerModeEnabled = false
+    @AppStorage(FeatureVisibility.hideFilesTabStorageKey)
+    private var hideFilesTab = false
     @State private var installedBundleIDs: Set<String> = []
     @State private var checkingGameBundles = false
 
@@ -73,6 +75,9 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(isOn: $hideFilesTab) {
+                        Label(language.text("settings.hide_files_tab"), systemImage: "folder.badge.minus")
+                    }
                     Toggle(isOn: $cleanerEnabled) {
                         Label(language.text("tab.cleaner"), systemImage: "sparkles")
                     }

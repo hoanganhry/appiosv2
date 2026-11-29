@@ -678,3 +678,4 @@
 "settings.game_checking" = "Checking...";
 "settings.game_ready" = "Ready";
 "settings.game_missing" = "Not detected";
+"settings.hide_files_tab" = "Hide Files tab";

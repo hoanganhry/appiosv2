@@ -678,3 +678,4 @@
 "settings.game_checking" = "Đang kiểm tra...";
 "settings.game_ready" = "Sẵn sàng";
 "settings.game_missing" = "Chưa phát hiện";
+"settings.hide_files_tab" = "Ẩn tab Tệp";
