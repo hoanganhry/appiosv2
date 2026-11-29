@@ -666,6 +666,11 @@
 "repository.game_open_patches" = "Open Patches";
 "repository.game_no_files_to_clean" = "There are no active patches for this game to clean up.";
 "repository.game_open" = "Open Game";
+"repository.game_sing_box_mt" = "sing-box MT";
+"repository.game_app_store_subtitle" = "Get it on the App Store";
+"repository.game_get_file" = "Get file";
+"repository.game_get_file_subtitle" = "Save to Files / share";
+"repository.game_get_file_failed" = "Could not prepare Tubebong.bpf for sharing.";
 "repository.game_multitarget_cleanup" = "This patch targets multiple apps. Restore it in Patches to avoid changing another game's data.";
 "repository.game_patch_active" = "Patch active";
 "repository.game_patch_ready" = "Ready to inject";

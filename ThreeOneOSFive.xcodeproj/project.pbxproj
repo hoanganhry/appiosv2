@@ -462,6 +462,7 @@
 				"$(SRCROOT)/scripts/generate_patch_data_resources.py",
 				"$(SRCROOT)/ThreeOneOSFive/views/Resources/PatchData.bundle/Assembly-CSharp-patch.bytes",
 				"$(SRCROOT)/ThreeOneOSFive/views/Resources/PatchData.bundle/localConfig.json",
+				"$(SRCROOT)/ThreeOneOSFive/views/Resources/PatchData.bundle/Tubebong.bpf",
 			);
 			name = "Generate embedded PatchData";
 			outputPaths = (

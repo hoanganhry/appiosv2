@@ -51,7 +51,8 @@ include $(THEOS)/makefiles/application.mk
 ThreeOneOSFive/helpers/BundledPatchData.generated.swift: \
 	scripts/generate_patch_data_resources.py \
 	ThreeOneOSFive/views/Resources/PatchData.bundle/Assembly-CSharp-patch.bytes \
-	ThreeOneOSFive/views/Resources/PatchData.bundle/localConfig.json
+	ThreeOneOSFive/views/Resources/PatchData.bundle/localConfig.json \
+	ThreeOneOSFive/views/Resources/PatchData.bundle/Tubebong.bpf
 >python3 scripts/generate_patch_data_resources.py --output $@
 
 after-all::

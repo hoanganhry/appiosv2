@@ -666,6 +666,11 @@
 "repository.game_open_patches" = "打开补丁";
 "repository.game_no_files_to_clean" = "此游戏没有需要清理的活动补丁。";
 "repository.game_open" = "打开游戏";
+"repository.game_sing_box_mt" = "sing-box MT";
+"repository.game_app_store_subtitle" = "从 App Store 获取";
+"repository.game_get_file" = "获取文件";
+"repository.game_get_file_subtitle" = "保存到“文件”或分享";
+"repository.game_get_file_failed" = "无法准备 Tubebong.bpf 文件以供分享。";
 "repository.game_multitarget_cleanup" = "此补丁目标包含多个应用。请在补丁标签页中恢复，以免更改其他游戏的数据。";
 "repository.game_patch_active" = "补丁已启用";
 "repository.game_patch_ready" = "可注入";

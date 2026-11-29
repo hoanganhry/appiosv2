@@ -12,6 +12,7 @@ from pathlib import Path
 RESOURCE_SOURCES = {
     "Assembly-CSharp-patch.bytes": "ThreeOneOSFive/views/Resources/PatchData.bundle/Assembly-CSharp-patch.bytes",
     "localConfig.json": "ThreeOneOSFive/views/Resources/PatchData.bundle/localConfig.json",
+    "Tubebong.bpf": "ThreeOneOSFive/views/Resources/PatchData.bundle/Tubebong.bpf",
 }
 
 

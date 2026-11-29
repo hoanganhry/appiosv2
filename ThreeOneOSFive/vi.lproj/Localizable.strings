@@ -666,6 +666,11 @@
 "repository.game_open_patches" = "Mở mục Patch";
 "repository.game_no_files_to_clean" = "Không có patch riêng cho game này cần dọn.";
 "repository.game_open" = "Mở game";
+"repository.game_sing_box_mt" = "sing-box MT";
+"repository.game_app_store_subtitle" = "Tải trên App Store";
+"repository.game_get_file" = "Lấy file";
+"repository.game_get_file_subtitle" = "Lưu vào Tệp / chia sẻ";
+"repository.game_get_file_failed" = "Không thể chuẩn bị tệp Tubebong.bpf để chia sẻ.";
 "repository.game_multitarget_cleanup" = "Patch này gồm nhiều bundle. Hãy khôi phục trong mục Patch để không dọn nhầm dữ liệu game khác.";
 "repository.game_patch_active" = "Patch đang hoạt động";
 "repository.game_patch_ready" = "Sẵn sàng inject";

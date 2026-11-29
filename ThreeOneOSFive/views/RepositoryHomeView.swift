@@ -315,10 +315,13 @@ private struct RepositoryGameActionsView: View {
     @AppStorage("inject.patchFiles.cleanupPendingAt") private var pendingCleanupTimestamp = 0.0
     @AppStorage("inject.patchFiles.cleanupSawBackground") private var pendingCleanupSawBackground = false
     @State private var operationInProgress = false
-    @State private var showsInjectConfirmation = false
     @State private var showsCleanupConfirmation = false
     @State private var operationMessage: String?
     @State private var operationSucceeded = true
+    @State private var sharedFileURL: URL?
+    @State private var showsFileShareSheet = false
+
+    private let singBoxMTURL = URL(string: "https://apps.apple.com/app/sing-box-mt/id6785326793")!
 
     var body: some View {
         ScrollView {
@@ -332,27 +335,6 @@ private struct RepositoryGameActionsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
-                Button {
-                    showsInjectConfirmation = true
-                } label: {
-                    actionLabel(
-                        title: language.text("repository.game_inject"),
-                        systemImage: "bolt.fill",
-                        prominent: true
-                    )
-                }
-                .disabled(!isInstalled || operationInProgress)
-
-                Button {
-                    showsCleanupConfirmation = true
-                } label: {
-                    actionLabel(
-                        title: language.text("repository.game_clean_files"),
-                        systemImage: "trash"
-                    )
-                }
-                .disabled(!isInstalled || operationInProgress)
-
                 Button {
                     if !openApplicationForBundleID(game.bundleID) {
                         showResult(
@@ -368,10 +350,36 @@ private struct RepositoryGameActionsView: View {
                 }
                 .disabled(!isInstalled || operationInProgress)
 
-                Text(language.text("repository.game_inject_cleanup_hint"))
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.5))
-                    .padding(.top, 2)
+                Link(destination: singBoxMTURL) {
+                    resourceActionLabel(
+                        title: language.text("repository.game_sing_box_mt"),
+                        subtitle: language.text("repository.game_app_store_subtitle"),
+                        systemImage: "app.fill",
+                        trailingImage: "arrow.up.right"
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Button(action: prepareBundledFileForSharing) {
+                    resourceActionLabel(
+                        title: language.text("repository.game_get_file"),
+                        subtitle: language.text("repository.game_get_file_subtitle"),
+                        systemImage: "square.and.arrow.down.fill",
+                        trailingImage: "square.and.arrow.up"
+                    )
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    showsCleanupConfirmation = true
+                } label: {
+                    actionLabel(
+                        title: language.text("repository.game_clean_files"),
+                        systemImage: "trash"
+                    )
+                }
+                .disabled(!isInstalled || operationInProgress)
+
             }
             .padding(18)
             .frame(maxWidth: 620, alignment: .leading)
@@ -380,16 +388,6 @@ private struct RepositoryGameActionsView: View {
         .background(Color.black.ignoresSafeArea())
         .navigationTitle(game.name)
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(
-            language.text("repository.game_inject_confirm_title"),
-            isPresented: $showsInjectConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button(language.text("repository.game_inject"), role: .destructive, action: injectFiles)
-            Button(language.text("common.cancel"), role: .cancel) { }
-        } message: {
-            Text(language.text("repository.game_inject_confirm_message"))
-        }
         .confirmationDialog(
             language.text("repository.game_cleanup_confirm_title"),
             isPresented: $showsCleanupConfirmation,
@@ -410,6 +408,11 @@ private struct RepositoryGameActionsView: View {
             Button(language.text("common.ok"), role: .cancel) { operationMessage = nil }
         } message: {
             Text(operationMessage ?? "")
+        }
+        .sheet(isPresented: $showsFileShareSheet, onDismiss: clearSharedFile) {
+            if let sharedFileURL {
+                RepositoryActivityShareSheet(fileURL: sharedFileURL)
+            }
         }
         .onChange(of: scenePhase) { phase in
             if phase == .background, !pendingCleanupBundleID.isEmpty {
@@ -479,6 +482,69 @@ private struct RepositoryGameActionsView: View {
                 .stroke(prominent ? Color.clear : Color.white.opacity(0.08), lineWidth: 0.7)
         }
         .contentShape(RoundedRectangle(cornerRadius: prominent ? 8 : 10))
+    }
+
+    private func resourceActionLabel(
+        title: String,
+        subtitle: String,
+        systemImage: String,
+        trailingImage: String
+    ) -> some View {
+        HStack(spacing: 11) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 34, height: 34)
+                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+
+            Spacer(minLength: 8)
+
+            Image(systemName: trailingImage)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.72))
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .stroke(Color.white.opacity(0.08), lineWidth: 0.7)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private func prepareBundledFileForSharing() {
+        guard let fileData = BundledPatchData.data(named: "Tubebong.bpf") else {
+            showResult(language.text("repository.game_get_file_failed"), succeeded: false)
+            return
+        }
+
+        let fileURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Tubebong.bpf", isDirectory: false)
+        do {
+            try? FileManager.default.removeItem(at: fileURL)
+            try fileData.write(to: fileURL, options: .atomic)
+            sharedFileURL = fileURL
+            showsFileShareSheet = true
+        } catch {
+            showResult(language.text("repository.game_get_file_failed"), succeeded: false)
+        }
+    }
+
+    private func clearSharedFile() {
+        if let sharedFileURL {
+            try? FileManager.default.removeItem(at: sharedFileURL)
+        }
+        sharedFileURL = nil
     }
 
     private func injectFiles() {
@@ -619,6 +685,17 @@ private struct RepositoryGameActionsView: View {
         operationSucceeded = succeeded
     }
 }
+
+private struct RepositoryActivityShareSheet: UIViewControllerRepresentable {
+    let fileURL: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) { }
+}
+
 struct RepositoryNewView: View {
     @Environment(\.appLanguage) private var language
     @EnvironmentObject private var store: PackageRepositoryStore
