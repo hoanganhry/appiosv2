@@ -315,6 +315,7 @@ private struct RepositoryGameActionsView: View {
     @AppStorage("inject.patchFiles.cleanupPendingAt") private var pendingCleanupTimestamp = 0.0
     @AppStorage("inject.patchFiles.cleanupSawBackground") private var pendingCleanupSawBackground = false
     @State private var operationInProgress = false
+    @State private var showsInjectConfirmation = false
     @State private var showsCleanupConfirmation = false
     @State private var operationMessage: String?
     @State private var operationSucceeded = true
@@ -335,21 +336,6 @@ private struct RepositoryGameActionsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
-                Button {
-                    if !openApplicationForBundleID(game.bundleID) {
-                        showResult(
-                            language.text("repository.game_launch_failed", game.name),
-                            succeeded: false
-                        )
-                    }
-                } label: {
-                    actionLabel(
-                        title: language.text("repository.game_open"),
-                        systemImage: "play.fill"
-                    )
-                }
-                .disabled(!isInstalled || operationInProgress)
-
                 Link(destination: singBoxMTURL) {
                     resourceActionLabel(
                         title: language.text("repository.game_sing_box_mt"),
@@ -371,6 +357,17 @@ private struct RepositoryGameActionsView: View {
                 .buttonStyle(.plain)
 
                 Button {
+                    showsInjectConfirmation = true
+                } label: {
+                    actionLabel(
+                        title: language.text("repository.game_inject"),
+                        systemImage: "bolt.fill",
+                        prominent: true
+                    )
+                }
+                .disabled(!isInstalled || operationInProgress)
+
+                Button {
                     showsCleanupConfirmation = true
                 } label: {
                     actionLabel(
@@ -388,6 +385,16 @@ private struct RepositoryGameActionsView: View {
         .background(Color.black.ignoresSafeArea())
         .navigationTitle(game.name)
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(
+            language.text("repository.game_inject_confirm_title"),
+            isPresented: $showsInjectConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(language.text("repository.game_inject"), role: .destructive, action: injectFiles)
+            Button(language.text("common.cancel"), role: .cancel) { }
+        } message: {
+            Text(language.text("repository.game_inject_confirm_message"))
+        }
         .confirmationDialog(
             language.text("repository.game_cleanup_confirm_title"),
             isPresented: $showsCleanupConfirmation,
