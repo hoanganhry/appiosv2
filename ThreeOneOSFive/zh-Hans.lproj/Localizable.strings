@@ -673,6 +673,7 @@
 "repository.game_inject_success" = "补丁文件已注入并打开游戏。";
 "repository.game_cleanup_success" = "已清理 %@ 个补丁文件。";
 "repository.game_inject_cleanup_hint" = "注入会将两个内置文件写入游戏的 Documents 文件夹。清理仅删除内容仍与载荷匹配的文件。";
+"repository.game_cleanup_pending" = "补丁文件等待清理。返回应用后会自动清理，也可点击清理文件。";
 "repository.new" = "最新";
 "repository.new_empty_title" = "暂无新软件包";
 "repository.new_empty_message" = "带有 publishedAt 日期的软件包会按最新优先显示在这里。";

@@ -673,6 +673,7 @@
 "repository.game_inject_success" = "Đã inject và mở game.";
 "repository.game_cleanup_success" = "Đã dọn %@ tệp patch.";
 "repository.game_inject_cleanup_hint" = "Inject ghi hai tệp patch đi kèm vào Documents của game. Dọn tệp chỉ xóa các tệp vẫn khớp payload.";
+"repository.game_cleanup_pending" = "Tệp patch đang chờ dọn. Tự động dọn sau khi quay lại ứng dụng hoặc dùng nút Dọn tệp.";
 "repository.new" = "Mới nhất";
 "repository.new_empty_title" = "Chưa có patch mới";
 "repository.new_empty_message" = "Patch có ngày publishedAt sẽ xuất hiện tại đây, mới nhất trước.";

@@ -299,10 +299,14 @@ private struct RepositoryGameChoice: Hashable, Identifiable {
 
 private struct RepositoryGameActionsView: View {
     @Environment(\.appLanguage) private var language
+    @Environment(\.scenePhase) private var scenePhase
 
     let game: RepositoryGameChoice
     let isInstalled: Bool
 
+    @AppStorage("inject.patchFiles.cleanupPendingBundleID") private var pendingCleanupBundleID = ""
+    @AppStorage("inject.patchFiles.cleanupPendingAt") private var pendingCleanupTimestamp = 0.0
+    @AppStorage("inject.patchFiles.cleanupSawBackground") private var pendingCleanupSawBackground = false
     @State private var operationInProgress = false
     @State private var showsInjectConfirmation = false
     @State private var showsCleanupConfirmation = false
@@ -313,12 +317,21 @@ private struct RepositoryGameActionsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 identityCard
+                if pendingCleanupBundleID == game.bundleID {
+                    Text(language.text("repository.game_cleanup_pending"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                }
                 Button {
                     showsInjectConfirmation = true
                 } label: {
                     actionLabel(
                         title: language.text("repository.game_inject"),
-                        systemImage: "bolt.fill"
+                        systemImage: "bolt.fill",
+                        prominent: true
                     )
                 }
                 .disabled(!isInstalled || operationInProgress)
@@ -391,15 +404,30 @@ private struct RepositoryGameActionsView: View {
         } message: {
             Text(operationMessage ?? "")
         }
+        .onChange(of: scenePhase) { phase in
+            if phase == .background, !pendingCleanupBundleID.isEmpty {
+                pendingCleanupSawBackground = true
+            } else if phase == .active {
+                retryPendingCleanupIfNeeded()
+            }
+        }
     }
 
     private var identityCard: some View {
         HStack(spacing: 13) {
-            Image(systemName: "gamecontroller.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(Color.red)
-                .frame(width: 48, height: 48)
-                .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
+            if let icon = GameIconAssets.image(for: game.bundleID) {
+                Image(uiImage: icon)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                Image(systemName: "gamecontroller.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color.red)
+                    .frame(width: 56, height: 56)
+                    .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+            }
             VStack(alignment: .leading, spacing: 5) {
                 Text(game.name).font(.headline)
                 Text(game.bundleID)
@@ -412,12 +440,13 @@ private struct RepositoryGameActionsView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.1), lineWidth: 0.75))
     }
 
-    private func actionLabel(title: String, systemImage: String) -> some View {
+    private func actionLabel(title: String, systemImage: String, prominent: Bool = false) -> some View {
         Group {
             if operationInProgress {
                 ProgressView().tint(.white)
@@ -430,9 +459,16 @@ private struct RepositoryGameActionsView: View {
                     .padding(15)
             }
         }
-        .foregroundStyle(.white)
-        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 15))
-        .contentShape(RoundedRectangle(cornerRadius: 15))
+        .foregroundStyle(prominent ? Color.black : Color.white.opacity(0.88))
+        .background(
+            prominent ? Color.white : Color.white.opacity(0.09),
+            in: RoundedRectangle(cornerRadius: prominent ? 8 : 10, style: .continuous)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: prominent ? 8 : 10, style: .continuous)
+                .stroke(prominent ? Color.clear : Color.white.opacity(0.08), lineWidth: 0.7)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: prominent ? 8 : 10))
     }
 
     private func injectFiles() {
@@ -440,16 +476,41 @@ private struct RepositoryGameActionsView: View {
         operationInProgress = true
         Task { @MainActor in
             do {
-                let result = try await Task.detached(priority: .userInitiated) {
+                try await Task.detached(priority: .userInitiated) {
                     _ = try InjectionManager.shared.injectBundledPatchFiles(into: target)
-                    return await InjectionManager.shared.relaunchGame(target)
                 }.value
+                pendingCleanupBundleID = target.rawValue
+                pendingCleanupTimestamp = Date().timeIntervalSince1970
+                pendingCleanupSawBackground = false
+                let backgroundTaskID = UIApplication.shared.beginBackgroundTask(
+                    withName: "3105.AutoCleanupInjectedFiles",
+                    expirationHandler: { log("inject: background time expired before cleanup") }
+                )
+                let result = await InjectionManager.shared.relaunchGame(target)
                 switch result {
                 case .failed:
                     showResult(language.text("repository.game_inject_open_failed"), succeeded: false)
                 case .restarted, .openedWithoutConfirmedRestart:
-                    showResult(language.text("repository.game_inject_success"), succeeded: true)
+                    if backgroundTaskID != .invalid {
+                        try? await Task.sleep(nanoseconds: 15_000_000_000)
+                        do {
+                            let removed = try await Task.detached(priority: .userInitiated) {
+                                try InjectionManager.shared.removeInjectedPatchFiles(from: target)
+                            }.value
+                            pendingCleanupBundleID = ""
+                            pendingCleanupTimestamp = 0
+                            pendingCleanupSawBackground = false
+                            log("inject: automatic cleanup removed \(removed) patch files")
+                            showResult(language.text("repository.game_inject_success"), succeeded: true)
+                        } catch {
+                            log("inject: automatic cleanup failed: \(error.localizedDescription)")
+                            showResult(language.text("repository.game_cleanup_pending"), succeeded: false)
+                        }
+                    } else {
+                        showResult(language.text("repository.game_cleanup_pending"), succeeded: true)
+                    }
                 }
+                if backgroundTaskID != .invalid { UIApplication.shared.endBackgroundTask(backgroundTaskID) }
             } catch {
                 showResult(error.localizedDescription, succeeded: false)
             }
@@ -465,11 +526,44 @@ private struct RepositoryGameActionsView: View {
                 let removedCount = try await Task.detached(priority: .userInitiated) {
                     try InjectionManager.shared.removeInjectedPatchFiles(from: target)
                 }.value
+                if pendingCleanupBundleID == target.rawValue {
+                    pendingCleanupBundleID = ""
+                    pendingCleanupTimestamp = 0
+                    pendingCleanupSawBackground = false
+                }
                 showResult(language.text("repository.game_cleanup_success", String(removedCount)), succeeded: true)
             } catch {
                 showResult(error.localizedDescription, succeeded: false)
             }
             operationInProgress = false
+        }
+    }
+
+    private func retryPendingCleanupIfNeeded() {
+        guard scenePhase == .active,
+              pendingCleanupSawBackground,
+              pendingCleanupBundleID == game.bundleID,
+              !operationInProgress,
+              let target = GameTarget(rawValue: pendingCleanupBundleID) else { return }
+        let elapsed = Date().timeIntervalSince1970 - pendingCleanupTimestamp
+        let delay = max(0, 15 - elapsed)
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard scenePhase == .active,
+                  pendingCleanupSawBackground,
+                  pendingCleanupBundleID == target.rawValue else { return }
+            Task { @MainActor in
+                do {
+                    let count = try await Task.detached(priority: .userInitiated) {
+                        try InjectionManager.shared.removeInjectedPatchFiles(from: target)
+                    }.value
+                    pendingCleanupBundleID = ""
+                    pendingCleanupTimestamp = 0
+                    pendingCleanupSawBackground = false
+                    log("inject: resumed cleanup removed \(count) patch files")
+                } catch {
+                    log("inject: resumed cleanup failed: \(error.localizedDescription)")
+                }
+            }
         }
     }
 

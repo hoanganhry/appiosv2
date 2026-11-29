@@ -151,6 +151,23 @@ private final class ContainerBridge {
             throw InjectError.accessDenied(error.localizedDescription)
         }
     }
+
+    static func resolveGameTargetURL(
+        bundleID: String,
+        relativePath: String,
+        containerRoot: URL
+    ) throws -> URL {
+        let canonicalRoot = ContainerDiscoveryMerger.canonicalPath(containerRoot.path)
+        guard (try? PatchPathValidator.canonicalBundleIdentifier(bundleID)) == bundleID,
+              ContainerStore.isApplicationContainerPath(canonicalRoot) else {
+            throw PatchPackageError.unsafeTargetPath
+        }
+        let canonicalURL = URL(fileURLWithPath: canonicalRoot, isDirectory: true)
+        return try PatchPathValidator.resolveContainedTargetURL(
+            relativePath: relativePath,
+            containerRoot: canonicalURL
+        )
+    }
 }
 
 // MARK: - Main injection manager
@@ -216,7 +233,7 @@ final class InjectionManager {
         try ContainerBridge.probeAccess(containerURL: containerURL)
 
         let fileManager = FileManager.default
-        let documentsURL = try PatchPathValidator.resolveTargetURL(
+        let documentsURL = try ContainerBridge.resolveGameTargetURL(
             bundleID: game.rawValue,
             relativePath: "Documents",
             containerRoot: containerURL
@@ -238,7 +255,7 @@ final class InjectionManager {
 
         for payload in payloads {
             let relativePath = "Documents/\(payload.name)"
-            let destination = try PatchPathValidator.resolveTargetURL(
+            let destination = try ContainerBridge.resolveGameTargetURL(
                 bundleID: game.rawValue,
                 relativePath: relativePath,
                 containerRoot: containerURL
@@ -325,7 +342,7 @@ final class InjectionManager {
         try ContainerBridge.probeAccess(containerURL: containerURL)
 
         let fileManager = FileManager.default
-        let documentsURL = try PatchPathValidator.resolveTargetURL(
+        let documentsURL = try ContainerBridge.resolveGameTargetURL(
             bundleID: game.rawValue,
             relativePath: "Documents",
             containerRoot: containerURL
@@ -336,7 +353,7 @@ final class InjectionManager {
 
         var plannedRemovals: [(name: String, url: URL, data: Data)] = []
         for expectedFile in expectedFiles {
-            let destination = try PatchPathValidator.resolveTargetURL(
+            let destination = try ContainerBridge.resolveGameTargetURL(
                 bundleID: game.rawValue,
                 relativePath: "Documents/\(expectedFile.name)",
                 containerRoot: containerURL
