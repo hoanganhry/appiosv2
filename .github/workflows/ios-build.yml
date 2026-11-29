@@ -30,6 +30,7 @@ jobs:
         run: |
           mkdir -p build/Payload
           cp -R build/DerivedData/Build/Products/Release-iphoneos/3105.app build/Payload/
+          python3 scripts/remove_legacy_patch_data.py --bundle build/Payload/3105.app
           cd build
           zip -qr 3105-unsigned.ipa Payload
 

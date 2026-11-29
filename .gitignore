@@ -16,6 +16,7 @@ DerivedData/
 *.dSYM
 *.dSYM.zip
 *.app
+ThreeOneOSFive/helpers/BundledPatchData.generated.swift
 
 # Swift Package Manager
 .build/

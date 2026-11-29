@@ -196,15 +196,7 @@ final class InjectionManager {
     }
 
     private func bundledPatchData(named name: String) throws -> Data {
-        let resourceURL = URL(fileURLWithPath: name)
-        let resourceName = resourceURL.deletingPathExtension().lastPathComponent
-        let resourceExtension = resourceURL.pathExtension
-        let resourceBundleURL = Bundle.main.url(forResource: "PatchData", withExtension: "bundle")
-        let resourceBundle = resourceBundleURL.flatMap { Bundle(url: $0) }
-        let url = resourceBundle?.url(forResource: resourceName, withExtension: resourceExtension)
-            ?? Bundle.main.url(forResource: resourceName, withExtension: resourceExtension)
-        guard let url,
-              let data = try? Data(contentsOf: url) else {
+        guard let data = BundledPatchData.data(named: name) else {
             throw InjectError.patchFileNotFound(name)
         }
         return data

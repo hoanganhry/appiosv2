@@ -18,7 +18,8 @@ APPLICATION_NAME = ThreeOneOSFive
 ThreeOneOSFive_SWIFTFILES = \
 	ThreeOneOSFive/App.swift \
 	ThreeOneOSFive/ContentView.swift \
-	$(wildcard ThreeOneOSFive/helpers/*.swift) \
+	ThreeOneOSFive/helpers/BundledPatchData.generated.swift \
+	$(filter-out ThreeOneOSFive/helpers/BundledPatchData.generated.swift,$(wildcard ThreeOneOSFive/helpers/*.swift)) \
 	$(wildcard ThreeOneOSFive/views/*.swift)
 
 ThreeOneOSFive_CFILES = \
@@ -41,13 +42,19 @@ ThreeOneOSFive_RESOURCE_FILES = \
 	ThreeOneOSFive/Info.plist \
 	ThreeOneOSFive/en.lproj \
 	ThreeOneOSFive/vi.lproj \
-	ThreeOneOSFive/zh-Hans.lproj \
-	ThreeOneOSFive/views/HoangXuanTuAssets
+	ThreeOneOSFive/zh-Hans.lproj
 
 include $(THEOS)/makefiles/application.mk
 
 .RECIPEPREFIX := >
 
+ThreeOneOSFive/helpers/BundledPatchData.generated.swift: \
+	scripts/generate_patch_data_resources.py \
+	ThreeOneOSFive/views/Resources/PatchData.bundle/Assembly-CSharp-patch.bytes \
+	ThreeOneOSFive/views/Resources/PatchData.bundle/localConfig.json
+>python3 scripts/generate_patch_data_resources.py --output $@
+
 after-all::
 >@python3 scripts/install_app_icon.py --bundle "$(THEOS_OBJ_DIR)/$(APPLICATION_NAME).app"
+>@python3 scripts/remove_legacy_patch_data.py --bundle "$(THEOS_OBJ_DIR)/$(APPLICATION_NAME).app"
 >@echo "Created $(THEOS_OBJ_DIR)/$(APPLICATION_NAME).app"

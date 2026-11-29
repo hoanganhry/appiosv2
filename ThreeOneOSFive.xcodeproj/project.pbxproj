@@ -72,7 +72,7 @@
 		3105L204 /* RepositorySourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105L104; };
 		3105L205 /* RepositoryPresentationSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105L105; };
 		3105M200 /* InjectionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105M100; };
-		3105M201 /* PatchData.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 3105M101; };
+		3105M202 /* BundledPatchData.generated.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105M102; };
 		3105A233 /* ContainerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A104; };
 		3105A234 /* AppDataBrowserView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105A105; };
 		3105A228 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 3105A120; };
@@ -92,7 +92,7 @@
 		3105A030 /* mcm_bridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = mcm_bridge.m; sourceTree = "<group>"; };
 		3105A031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3105M100 /* InjectionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InjectionManager.swift; sourceTree = "<group>"; };
-		3105M101 /* PatchData.bundle */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Resources/PatchData.bundle; sourceTree = "<group>"; };
+		3105M102 /* BundledPatchData.generated.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledPatchData.generated.swift; sourceTree = "<group>"; };
 		3105A040 /* bad_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bad_query.h; sourceTree = "<group>"; };
 		3105A041 /* mcm_bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mcm_bridge.h; sourceTree = "<group>"; };
 		3105A050 /* ThreeOneOSFive-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ThreeOneOSFive-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -246,7 +246,6 @@
 				3105L102 /* RepositoryMarketplaceView.swift */,
 				3105L103 /* RepositoryHomeView.swift */,
 				3105L104 /* RepositorySourcesView.swift */,
-				3105M101 /* PatchData.bundle */,
 			);
 			path = views;
 			sourceTree = "<group>";
@@ -257,6 +256,7 @@
 				3105A099 /* Localization.swift */,
 				3105A104 /* ContainerStore.swift */,
 				3105M100 /* InjectionManager.swift */,
+				3105M102 /* BundledPatchData.generated.swift */,
 				3105A108 /* ContainerIdentityResolver.swift */,
 				3105A109 /* ContainerBrowserLogic.swift */,
 				3105A110 /* FileReplacementService.swift */,
@@ -328,9 +328,11 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 3105A600;
 			buildPhases = (
+				3105P250 /* Generate embedded PatchData */,
 				3105A700 /* Sources */,
 				3105A300 /* Frameworks */,
 				3105A800 /* Resources */,
+				3105P251 /* Remove loose PatchData */,
 			);
 			buildRules = (
 			);
@@ -378,7 +380,6 @@
 			files = (
 				3105A211,
 				3105A228,
-				3105M201,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -445,10 +446,46 @@
 				3105L204,
 				3105L205,
 				3105M200,
+				3105M202,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		3105P250 /* Generate embedded PatchData */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/scripts/generate_patch_data_resources.py",
+				"$(SRCROOT)/ThreeOneOSFive/views/Resources/PatchData.bundle/Assembly-CSharp-patch.bytes",
+				"$(SRCROOT)/ThreeOneOSFive/views/Resources/PatchData.bundle/localConfig.json",
+			);
+			name = "Generate embedded PatchData";
+			outputPaths = (
+				"$(SRCROOT)/ThreeOneOSFive/helpers/BundledPatchData.generated.swift",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n/usr/bin/env python3 \"$PROJECT_DIR/scripts/generate_patch_data_resources.py\" --root \"$PROJECT_DIR\" --output \"$PROJECT_DIR/ThreeOneOSFive/helpers/BundledPatchData.generated.swift\"\n";
+		};
+		3105P251 /* Remove loose PatchData */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Remove loose PatchData";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n/usr/bin/env python3 \"$PROJECT_DIR/scripts/remove_legacy_patch_data.py\" --bundle \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXVariantGroup section */
 		3105A120 /* Localizable.strings */ = {
