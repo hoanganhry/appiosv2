@@ -674,6 +674,7 @@
 "repository.game_cleanup_success" = "Cleaned up %@ patch files.";
 "repository.game_inject_cleanup_hint" = "Inject writes two bundled files to the game's Documents folder. Cleanup removes only files that still match the payload.";
 "repository.game_cleanup_pending" = "Patch files are waiting for cleanup. They will be removed when you return, or use Clean Files.";
+"inject_files.notification_title" = "Injection successful";
 "repository.new" = "New";
 "repository.new_empty_title" = "No New Packages";
 "repository.new_empty_message" = "Packages with a publishedAt date appear here, newest first.";

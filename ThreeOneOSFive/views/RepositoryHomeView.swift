@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 struct RepositoryHomeView: View {
     @Environment(\.appLanguage) private var language
@@ -485,6 +486,7 @@ private struct RepositoryGameActionsView: View {
                 pendingCleanupBundleID = target.rawValue
                 pendingCleanupTimestamp = Date().timeIntervalSince1970
                 pendingCleanupSawBackground = false
+                _ = await scheduleSuccessNotification()
                 let backgroundTaskID = UIApplication.shared.beginBackgroundTask(
                     withName: "3105.AutoCleanupInjectedFiles",
                     expirationHandler: { log("inject: background time expired before cleanup") }
@@ -567,6 +569,41 @@ private struct RepositoryGameActionsView: View {
                     log("inject: resumed cleanup failed: \(error.localizedDescription)")
                 }
             }
+        }
+    }
+
+    @MainActor
+    private func scheduleSuccessNotification() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        var settings = await center.notificationSettings()
+
+        if settings.authorizationStatus == .notDetermined {
+            guard (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true else {
+                return false
+            }
+            settings = await center.notificationSettings()
+        }
+
+        guard settings.authorizationStatus == .authorized
+                || settings.authorizationStatus == .provisional
+                || settings.authorizationStatus == .ephemeral else {
+            return false
+        }
+
+        let content = UNMutableNotificationContent()
+        content.title = language.text("inject_files.notification_title")
+        content.sound = .default
+        let request = UNNotificationRequest(
+            identifier: "inject-success-\(UUID().uuidString)",
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
+        )
+        do {
+            try await center.add(request)
+            return true
+        } catch {
+            log("inject: could not schedule success notification: \(error.localizedDescription)")
+            return false
         }
     }
 
