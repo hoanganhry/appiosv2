@@ -93,7 +93,7 @@ struct SettingsView: View {
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
                 }
 
-                Section(language.text("settings.api_key")) {
+                Section {
                     if isCheckingAPIKey {
                         ProgressView(language.text("settings.api_key_checking"))
                     } else if let storedAPIKey, let keyInfo {
@@ -134,6 +134,8 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(accountSucceeded ? Color.green : Color.red)
                     }
+                } header: {
+                    Text(language.text("settings.api_key"))
                 } footer: {
                     Text(language.text("settings.api_key_footer"))
                 }
