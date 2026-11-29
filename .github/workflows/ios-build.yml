@@ -1,0 +1,34 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build unsigned iOS app
+        run: >-
+          xcodebuild
+          -project ThreeOneOSFive.xcodeproj
+          -scheme 3105
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          -derivedDataPath build/DerivedData
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+      - name: Upload app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3105-unsigned-app
+          path: build/DerivedData/Build/Products/Release-iphoneos/3105.app
+          if-no-files-found: error
