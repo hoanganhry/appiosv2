@@ -710,6 +710,14 @@
 "settings.api_key_footer" = "Key được xác minh với máy chủ và lưu trong Keychain của thiết bị.";
 "settings.active" = "Đang hoạt động";
 "settings.inactive" = "Không hoạt động";
+"settings.device_code_section" = "Mã thiết bị";
+"settings.device_registered" = "Thiết bị đã đăng ký";
+"settings.device_get_code" = "Lấy mã thiết bị";
+"settings.device_refresh_code" = "Làm mới mã thiết bị";
+"settings.device_capturing" = "Đang chờ đăng ký thiết bị…";
+"settings.device_code_footer" = "Mở trang đăng ký để lấy UDID, sau đó máy chủ cấp mã cho thiết bị này.";
+"settings.device_registered_success" = "Đã đăng ký thiết bị với máy chủ.";
+"settings.device_capture_timeout" = "Chưa nhận được UDID. Hãy hoàn tất trang đăng ký rồi thử lại.";
 "home.view_all" = "Xem tất cả";
 "home.refresh" = "Làm mới";
 "accessibility.copy" = "Sao chép thông tin thiết bị";

@@ -710,6 +710,14 @@
 "settings.api_key_footer" = "The key is verified with the server and stored in the device Keychain.";
 "settings.active" = "Active";
 "settings.inactive" = "Inactive";
+"settings.device_code_section" = "Device code";
+"settings.device_registered" = "Registered device";
+"settings.device_get_code" = "Get device code";
+"settings.device_refresh_code" = "Refresh device code";
+"settings.device_capturing" = "Waiting for device registration…";
+"settings.device_code_footer" = "Open the registration page to capture the UDID, then the server assigns a code to this device.";
+"settings.device_registered_success" = "Device registered with the server.";
+"settings.device_capture_timeout" = "No UDID was received. Complete the registration page, then try again.";
 "home.view_all" = "View all";
 "home.refresh" = "Refresh";
 "accessibility.copy" = "Copy device information";

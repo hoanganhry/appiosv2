@@ -28,10 +28,12 @@ enum HoangXuanTuAccount {
     private static let service = "com.apple.mobile.MobileHouseArrest.user-management"
     private static let keyAccount = "api-key"
     private static let deviceCodeAccount = "registered-device-code"
+    private static let deviceIdentifierAccount = "registered-device-id"
     private static let baseURL = URL(string: "https://sever-1niw.onrender.com/")!
 
     static func loadAPIKey() -> String? { load(account: keyAccount) }
     static func loadDeviceCode() -> String? { load(account: deviceCodeAccount) }
+    static func loadDeviceIdentifier() -> String? { load(account: deviceIdentifierAccount) }
 
     static func saveAPIKey(_ value: String) throws {
         try save(value.trimmingCharacters(in: .whitespacesAndNewlines), account: keyAccount)
@@ -49,6 +51,43 @@ enum HoangXuanTuAccount {
         }
     }
 
+    static func deviceRegistrationURL(sessionID: String) throws -> URL {
+        var components = URLComponents(
+            url: baseURL.appendingPathComponent("get-key"),
+            resolvingAgainstBaseURL: false
+        )
+        components?.queryItems = [URLQueryItem(name: "session", value: sessionID)]
+        guard let url = components?.url, url.scheme == "https", url.host == baseURL.host else {
+            throw URLError(.badURL)
+        }
+        return url
+    }
+
+    static func capturedDeviceIdentifier(sessionID: String) async throws -> String? {
+        var components = URLComponents(
+            url: baseURL.appendingPathComponent("api/udid/status"),
+            resolvingAgainstBaseURL: false
+        )
+        components?.queryItems = [URLQueryItem(name: "session", value: sessionID)]
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 20
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw URLError(.badServerResponse)
+        }
+        guard object["found"] as? Bool == true else { return nil }
+        guard let identifier = object["udid"] as? String else { throw URLError(.cannotParseResponse) }
+        let value = identifier.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { throw URLError(.cannotParseResponse) }
+        try save(value, account: deviceIdentifierAccount)
+        return value
+    }
+
     static func validateAPIKey(_ rawKey: String) async throws -> HoangXuanTuKeyInfo {
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { throw URLError(.userAuthenticationRequired) }
@@ -57,6 +96,31 @@ enum HoangXuanTuAccount {
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["key": key])
+        if let deviceIdentifier = loadDeviceIdentifier() {
+            var verifyRequest = URLRequest(url: baseURL.appendingPathComponent("api/verify-key"))
+            verifyRequest.httpMethod = "POST"
+            verifyRequest.timeoutInterval = 20
+            verifyRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            verifyRequest.httpBody = try JSONSerialization.data(withJSONObject: [
+                "key": key,
+                "device_id": deviceIdentifier,
+                "packageId": "PatchPro",
+                "entrypoint": "settings"
+            ])
+            let (verifyData, verifyResponse) = try await URLSession.shared.data(for: verifyRequest)
+            let verifyObject = (try? JSONSerialization.jsonObject(with: verifyData)) as? [String: Any]
+            guard let verifyHTTP = verifyResponse as? HTTPURLResponse,
+                  (200..<300).contains(verifyHTTP.statusCode),
+                  verifyObject?["success"] as? Bool == true else {
+                let message = verifyObject?["message"] as? String ?? "The API key is not authorized for this device."
+                throw NSError(domain: "HoangXuanTuAccount", code: (verifyResponse as? HTTPURLResponse)?.statusCode ?? -1, userInfo: [NSLocalizedDescriptionKey: message])
+            }
+            guard let code = verifyObject?["device_code"] as? String,
+                  !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw URLError(.cannotParseResponse)
+            }
+            try save(code, account: deviceCodeAccount)
+        }
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse,
               (200..<300).contains(http.statusCode),

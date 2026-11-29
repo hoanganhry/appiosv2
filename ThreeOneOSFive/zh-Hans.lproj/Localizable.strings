@@ -710,6 +710,14 @@
 "settings.api_key_footer" = "Key 会通过服务器验证，并保存至设备 Keychain。";
 "settings.active" = "有效";
 "settings.inactive" = "无效";
+"settings.device_code_section" = "设备码";
+"settings.device_registered" = "已注册设备";
+"settings.device_get_code" = "获取设备码";
+"settings.device_refresh_code" = "刷新设备码";
+"settings.device_capturing" = "正在等待设备注册…";
+"settings.device_code_footer" = "打开注册页面获取 UDID，随后服务器会为此设备分配代码。";
+"settings.device_registered_success" = "设备已在服务器注册。";
+"settings.device_capture_timeout" = "未收到 UDID。完成注册页面后再试一次。";
 "home.view_all" = "查看全部";
 "home.refresh" = "刷新";
 "accessibility.copy" = "复制设备信息";
