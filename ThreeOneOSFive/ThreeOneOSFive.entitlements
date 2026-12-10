@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Required by the merged worse_query extension route.
+
+	  Create this App Group in your Apple Developer account, enable it for the
+	  App ID used to sign 3105, and regenerate the provisioning profile. If your
+	  profile carries a different group identifier, either change the value below
+	  or set it at runtime in the sandbox console (Files → shield button).
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.3105.sandbox</string>
+	</array>
+</dict>
+</plist>
