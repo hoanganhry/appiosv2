@@ -56,17 +56,18 @@ struct SettingsView: View {
                     Text(language.text("dashboard.features"))
                 }
 
-                Section(language.text("common.device")) {
+                Section(language.text("common.device") + " · " + language.text("settings.verified_versions")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
-                }
-
-                Section {
                     HStack {
                         Text(language.text("settings.current_version"))
                         Spacer()
                         Text(language.text(appState.isSupported ? "settings.supported" : "settings.unsupported"))
-                        .foregroundStyle(appState.isSupported ? Color.green : Color.red)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(appState.isSupported ? Color.green : Color.red)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background((appState.isSupported ? Color.green : Color.red).opacity(0.12), in: Capsule())
                     }
                     LabeledContent("iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range)
                     LabeledContent("iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range)
@@ -82,8 +83,6 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 2)
-                } header: {
-                    Text(language.text("settings.verified_versions"))
                 }
 
                 Section {
@@ -106,6 +105,7 @@ struct SettingsView: View {
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
             .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
+            .background(AppTheme.pageBackground.ignoresSafeArea())
             .controlSize(.small)
             .sheet(isPresented: $showSandboxConsole) { SandboxConsoleView() }
             .toolbar {

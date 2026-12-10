@@ -107,7 +107,7 @@ struct RepositoryHomeView: View {
                                 .font(.system(size: 14, weight: .bold))
                                 .foregroundStyle(.secondary.opacity(0.75))
                                 .frame(width: 28, height: 28)
-                                .background(Color.white.opacity(0.12), in: Circle())
+                                .background(Color(uiColor: .tertiarySystemFill), in: Circle())
                         }
                         .padding(9)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,7 +146,7 @@ struct RepositoryHomeView: View {
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.white.opacity(0.1))
+                .background(Color(uiColor: .tertiarySystemFill))
         }
     }
 
@@ -202,7 +202,7 @@ struct RepositoryHomeView: View {
                     .font(.system(size: 19, weight: .medium))
                     .foregroundStyle(.primary)
                     .frame(width: 40, height: 40)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 11))
+                    .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.red.opacity(0.38), lineWidth: 1))
             }
             .buttonStyle(.plain)
@@ -245,14 +245,14 @@ struct RepositoryHomeView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Color.red)
                     .frame(width: 40, height: 40)
-                    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 11))
+                    .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 11))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(language.text(deviceCode == nil ? "settings.api_key" : "accessibility.copy"))
         }
         .padding(11)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color(uiColor: .tertiarySystemFill), lineWidth: 1))
     }
 
     private func refreshAccountInfo() {
@@ -295,7 +295,7 @@ struct RepositoryHomeView: View {
         }
         .padding(11)
         .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color(uiColor: .tertiarySystemFill), lineWidth: 1))
     }
 
 }
@@ -466,8 +466,8 @@ private struct RepositoryGameActionsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.1), lineWidth: 0.75))
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(uiColor: .tertiarySystemFill), lineWidth: 0.75))
     }
 
     private func actionLabel(title: String, systemImage: String, prominent: Bool = false) -> some View {
@@ -485,7 +485,7 @@ private struct RepositoryGameActionsView: View {
         }
         .foregroundStyle(prominent ? Color.black : Color.white.opacity(0.88))
         .background(
-            prominent ? Color.white : Color.white.opacity(0.09),
+            prominent ? Color.white : Color(uiColor: .tertiarySystemFill),
             in: RoundedRectangle(cornerRadius: prominent ? 8 : 10, style: .continuous)
         )
         .overlay {
@@ -525,7 +525,7 @@ private struct RepositoryGameActionsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .stroke(Color.white.opacity(0.08), lineWidth: 0.7)
