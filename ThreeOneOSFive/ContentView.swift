@@ -44,11 +44,15 @@ struct ContentView: View {
     }
 
     var body: some View {
-        Group {
-            if horizontalSizeClass == .regular {
-                regularLayout
-            } else {
-                compactLayout
+        ZStack {
+            AnimatedAppBackground()
+
+            Group {
+                if horizontalSizeClass == .regular {
+                    regularLayout
+                } else {
+                    compactLayout
+                }
             }
         }
         .tint(AppTheme.accent)
@@ -125,40 +129,42 @@ struct ContentView: View {
 
     @ViewBuilder
     private func sectionContent(_ section: AppSection) -> some View {
-        switch section {
-        case .home:
-            RepositoryHomeView(
-                onOpenSettings: openSettings,
-                onOpenLogs: openLogs
-            )
-        case .new:
-            RepositoryNewView(
-                onOpenSettings: openSettings,
-                onOpenLogs: openLogs
-            )
-        case .sources:
-            RepositorySourcesView(
-                onOpenSettings: openSettings,
-                onOpenLogs: openLogs
-            )
-        case .installed:
-            PatchProjectsView(
-                onOpenSettings: openSettings,
-                onOpenLogs: openLogs
-            )
-        case .files:
-            AppDataBrowserView(
-                tabSession: filesTabSession,
-                onOpenSettings: openSettings,
-                onOpenLogs: openLogs
-            )
-        case .search:
-            RepositorySearchView(
-                onOpenSettings: openSettings,
-                onOpenLogs: openLogs
-            )
-        case .settings:
-            SettingsView(showsDoneButton: false)
+        ZStack {
+            switch section {
+            case .home:
+                RepositoryHomeView(
+                    onOpenSettings: openSettings,
+                    onOpenLogs: openLogs
+                )
+            case .new:
+                RepositoryNewView(
+                    onOpenSettings: openSettings,
+                    onOpenLogs: openLogs
+                )
+            case .sources:
+                RepositorySourcesView(
+                    onOpenSettings: openSettings,
+                    onOpenLogs: openLogs
+                )
+            case .installed:
+                PatchProjectsView(
+                    onOpenSettings: openSettings,
+                    onOpenLogs: openLogs
+                )
+            case .files:
+                AppDataBrowserView(
+                    tabSession: filesTabSession,
+                    onOpenSettings: openSettings,
+                    onOpenLogs: openLogs
+                )
+            case .search:
+                RepositorySearchView(
+                    onOpenSettings: openSettings,
+                    onOpenLogs: openLogs
+                )
+            case .settings:
+                SettingsView(showsDoneButton: false)
+            }
         }
     }
 

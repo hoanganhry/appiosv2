@@ -38,13 +38,12 @@ struct RepositoryHomeView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 18)
             }
-            .background(Color.black.ignoresSafeArea())
+            .background(Color.clear.ignoresSafeArea())
             .refreshable {
                 refreshGameBundles()
                 await store.refreshAllAndWait()
             }
             .toolbar(.hidden, for: .navigationBar)
-            .preferredColorScheme(.dark)
             .navigationDestination(for: RepositoryGameChoice.self) { game in
                 RepositoryGameActionsView(
                     game: game,
@@ -67,7 +66,7 @@ struct RepositoryHomeView: View {
             Text(language.text("repository.choose_game").uppercased())
                 .font(.system(size: 16, weight: .bold, design: .rounded))
                 .tracking(2.2)
-                .foregroundStyle(.white.opacity(0.62))
+                .foregroundStyle(.secondary.opacity(0.62))
 
             VStack(spacing: 8) {
                 ForEach(gameChoices) { game in
@@ -90,7 +89,7 @@ struct RepositoryHomeView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(game.name)
                                 .font(.system(size: 16, weight: .bold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(.primary)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.85)
                                 Text(language.text(
@@ -106,13 +105,13 @@ struct RepositoryHomeView: View {
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.right")
                                 .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.75))
+                                .foregroundStyle(.secondary.opacity(0.75))
                                 .frame(width: 28, height: 28)
                                 .background(Color.white.opacity(0.12), in: Circle())
                         }
                         .padding(9)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(white: 0.085), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay {
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
                                 .stroke(
@@ -129,7 +128,7 @@ struct RepositoryHomeView: View {
 
             Text(language.text("repository.games_refresh_hint"))
                 .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(.secondary.opacity(0.5))
         }
     }
 
@@ -137,7 +136,11 @@ struct RepositoryHomeView: View {
     private func gameIcon(for bundleID: String) -> some View {
         let assetName = bundleID == "com.dts.freefiremax" ? "FreeFireMaxIcon" : "FreeFireClassicIcon"
         if let image = UIImage(named: assetName) {
-            Image(uiImage: image).resizable().scaledToFill()
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .scaleEffect(1.42)
+                .clipped()
         } else {
             Image(systemName: "gamecontroller.fill")
                 .font(.system(size: 30, weight: .semibold))
@@ -188,7 +191,7 @@ struct RepositoryHomeView: View {
             AppLogo(size: 40)
             Text("Ho\u{00E0}ng Xu\u{00E2}n T\u{00FA}")
                 .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
             Spacer()
             Button {
                 refreshGameBundles()
@@ -197,7 +200,7 @@ struct RepositoryHomeView: View {
             } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .frame(width: 40, height: 40)
                     .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 11))
                     .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.red.opacity(0.38), lineWidth: 1))
@@ -218,10 +221,10 @@ struct RepositoryHomeView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(language.text("home.device_code"))
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(.secondary.opacity(0.55))
                 Text(deviceCode ?? language.text(storedAPIKey == nil ? "home.api_key_missing" : "home.device_code_missing"))
                     .font(.system(size: 14, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(language.text(storedAPIKey == nil ? "home.api_key_missing" : "home.api_key_saved"))
@@ -248,7 +251,7 @@ struct RepositoryHomeView: View {
             .accessibilityLabel(language.text(deviceCode == nil ? "settings.api_key" : "accessibility.copy"))
         }
         .padding(11)
-        .background(Color(white: 0.095), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
@@ -262,11 +265,11 @@ struct RepositoryHomeView: View {
                 Text(language.text("logs.title").uppercased())
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .tracking(2.2)
-                    .foregroundStyle(.white.opacity(0.62))
+                    .foregroundStyle(.secondary.opacity(0.62))
                 Spacer()
                 Button(language.text("home.view_all")) { onOpenLogs() }
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 5)
                     .overlay(Capsule().stroke(Color.red.opacity(0.45), lineWidth: 1))
@@ -274,7 +277,7 @@ struct RepositoryHomeView: View {
             VStack(alignment: .leading, spacing: 7) {
                 if appLog.entries.isEmpty {
                     Text(language.text("logs.empty_title"))
-                        .foregroundStyle(.white.opacity(0.55))
+                        .foregroundStyle(.secondary.opacity(0.55))
                         .font(.system(size: 12, design: .monospaced))
                 } else {
                     ForEach(Array(appLog.entries.suffix(4).reversed().enumerated()), id: \.offset) { _, entry in
@@ -288,10 +291,10 @@ struct RepositoryHomeView: View {
             }
             .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(white: 0.055), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .padding(11)
-        .background(Color(white: 0.075), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
     }
 
@@ -382,7 +385,7 @@ private struct RepositoryGameActionsView: View {
             .frame(maxWidth: 620, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.black.ignoresSafeArea())
+        .background(Color.clear.ignoresSafeArea())
         .navigationTitle(game.name)
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
@@ -439,6 +442,7 @@ private struct RepositoryGameActionsView: View {
                 Image(uiImage: icon)
                     .resizable()
                     .scaledToFill()
+                    .scaleEffect(1.42)
                     .frame(width: 56, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
@@ -500,24 +504,24 @@ private struct RepositoryGameActionsView: View {
         HStack(spacing: 11) {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .frame(width: 34, height: 34)
                 .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                 Text(subtitle)
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.62))
+                    .foregroundStyle(.secondary.opacity(0.62))
             }
 
             Spacer(minLength: 8)
 
             Image(systemName: trailingImage)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.72))
+                .foregroundStyle(.secondary.opacity(0.72))
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -956,12 +960,12 @@ private struct RepositoryFeaturedCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(record.package.name)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
 
                 Text(record.package.author)
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.84))
+                    .foregroundStyle(.secondary.opacity(0.84))
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1019,7 +1023,7 @@ private struct RepositoryFeaturedCard: View {
             ? "photo.fill"
             : "shippingbox.fill")
             .font(.system(size: 30, weight: .medium))
-            .foregroundStyle(.white.opacity(0.82))
+            .foregroundStyle(.secondary.opacity(0.82))
     }
 }
 

@@ -9,6 +9,7 @@ struct ThreeOneOSFiveApp: App {
     @StateObject private var patchStore = PatchProjectStore()
     @StateObject private var repositoryStore = PackageRepositoryStore()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
     @State private var isCheckingActivation = OnboardingStore.shouldValidateStoredActivation()
     @State private var activationValidationTask: Task<Void, Never>?
@@ -73,10 +74,11 @@ struct ThreeOneOSFiveApp: App {
                             .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color.black.ignoresSafeArea())
+                    .background(AppTheme.pageBackground.ignoresSafeArea())
                     .zIndex(2)
                 }
             }
+            .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
             .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()

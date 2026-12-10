@@ -1,5 +1,83 @@
 import SwiftUI
 
+struct AnimatedAppBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color(colorScheme == .dark
+                    ? UIColor(red: 0.018, green: 0.018, blue: 0.026, alpha: 1)
+                    : UIColor(red: 0.955, green: 0.955, blue: 0.965, alpha: 1))
+
+                if reduceMotion {
+                    backgroundSweep(proxy: proxy, progress: 0.32)
+                } else {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+                        let elapsed = timeline.date.timeIntervalSinceReferenceDate
+                        let progress = (elapsed.truncatingRemainder(dividingBy: 8.0) / 8.0)
+                        backgroundSweep(proxy: proxy, progress: progress)
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private func backgroundSweep(proxy: GeometryProxy, progress: Double) -> some View {
+        let travel = proxy.size.width + 180
+        let reverseTravel = proxy.size.height + 220
+        let phaseA = progress
+        let phaseB = 1.0 - progress
+        let rayOpacity = colorScheme == .dark ? 0.30 : 0.14
+
+        ZStack {
+            beam(width: 4, height: proxy.size.height * 1.65,
+                 x: -120 + travel * phaseA,
+                 y: proxy.size.height * 0.12,
+                 angle: -28, opacity: rayOpacity)
+
+            beam(width: 3, height: proxy.size.height * 1.55,
+                 x: proxy.size.width + 120 - travel * phaseB,
+                 y: proxy.size.height * 0.18,
+                 angle: 28, opacity: rayOpacity * 0.82)
+
+            beam(width: 3, height: proxy.size.width * 1.45,
+                 x: proxy.size.width * 0.28,
+                 y: -170 + reverseTravel * phaseA,
+                 angle: 62, opacity: rayOpacity * 0.65)
+
+            beam(width: 3, height: proxy.size.width * 1.35,
+                 x: proxy.size.width * 0.72,
+                 y: proxy.size.height + 170 - reverseTravel * phaseB,
+                 angle: -62, opacity: rayOpacity * 0.72)
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func beam(width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat,
+                       angle: Double, opacity: Double) -> some View {
+        LinearGradient(
+            colors: [
+                .clear,
+                Color.white.opacity(opacity * 0.24),
+                AppTheme.accent.opacity(opacity),
+                Color.white.opacity(opacity * 0.18),
+                .clear
+            ],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+        .frame(width: width, height: height)
+        .rotationEffect(.degrees(angle))
+        .offset(x: x, y: y)
+        .blur(radius: 0.8)
+    }
+}
+
 enum AppTheme {
     static let accent = Color(
         uiColor: UIColor { traits in

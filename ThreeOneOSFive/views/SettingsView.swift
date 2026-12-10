@@ -8,6 +8,8 @@ struct SettingsView: View {
     private var developerModeEnabled = false
     @AppStorage(FeatureVisibility.hideFilesTabStorageKey)
     private var hideFilesTab = false
+    @AppStorage(AppAppearance.storageKey)
+    private var appearance = AppAppearance.system.rawValue
     @State private var showSandboxConsole = false
 
     var showsDoneButton = true
@@ -34,6 +36,13 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Giao diện", selection: $appearance) {
+                        ForEach(AppAppearance.allCases) { option in
+                            Text(option.displayName).tag(option.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
                     Toggle(isOn: $hideFilesTab) {
                         Label(language.text("settings.hide_files_tab"), systemImage: "folder.badge.minus")
                     }
@@ -45,8 +54,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text(language.text("dashboard.features"))
-                } footer: {
-                    Text(language.text("settings.developer_mode_footer"))
                 }
 
                 Section(language.text("common.device")) {
@@ -77,8 +84,6 @@ struct SettingsView: View {
                     .padding(.vertical, 2)
                 } header: {
                     Text(language.text("settings.verified_versions"))
-                } footer: {
-                    Text(language.text("settings.supported_versions_footer"))
                 }
 
                 Section {
@@ -100,7 +105,7 @@ struct SettingsView: View {
             .tint(AppTheme.accent)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .preferredColorScheme(.dark)
+            .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
             .controlSize(.small)
             .sheet(isPresented: $showSandboxConsole) { SandboxConsoleView() }
             .toolbar {
