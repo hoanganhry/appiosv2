@@ -281,7 +281,7 @@ final class ExtensionEscape {
 
         for layout in layouts {
             var code = worse_query_with_layout(target, groupIdentifier, layout, false)
-            if code == WQResultTargetMissing.rawValue {
+            if code == WQResult.targetMissing.rawValue {
                 // lstat() routinely fails inside the sandbox even for containers
                 // we can read afterwards, so retry with the existence check
                 // skipped.
