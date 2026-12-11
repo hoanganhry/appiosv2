@@ -115,9 +115,14 @@ enum ContainerStore {
     }
 
     static func resolveAppContainerPathByMetadataScan(bundleID: String) -> String? {
-        // iOS < 26: kernel R/W is enough, no need to require full sandbox escape
-        if KernelExploit.requiresSandboxEscape, !KernelExploit.hasSandboxAccess() {
-            log("patch: metadata scan skipped — sandbox access not active")
+        // Any live route is enough here: the kernel route reads directly, the
+        // extension route reads per container. Gating on the kernel *write*
+        // probe (KernelExploit.hasSandboxAccess()) made this return nil on every
+        // extension-only build (26.7.x / 27.0–27.2) — which is exactly why the
+        // MHA-C2 scan discovered no app data there even when the extension route
+        // was working.
+        guard !KernelExploit.requiresSandboxEscape || SandboxAccess.route != .none else {
+            log("patch: metadata scan skipped — no sandbox route available")
             return nil
         }
         let dirs = enumerateDirectories(path: appDataRoot)
@@ -443,35 +448,12 @@ enum ContainerStore {
     // MARK: Filesystem discovery
 
     static func enumerateDirectories(path: String, maxInode: Int64 = 2_000_000) -> [String] {
-        let clean = path.hasSuffix("/") ? String(path.dropLast()) : path
-        guard clean.hasPrefix("/") else { return [] }
-
-        if let names = try? FileManager.default.contentsOfDirectory(atPath: clean), !names.isEmpty {
-            return names.map { (clean as NSString).appendingPathComponent($0) }
-        }
-
-        var pathC = clean.utf8CString.map { Int8($0) }
-        if let result = bad_query_list(&pathC, maxInode) {
-            defer { free(result) }
-            let list = String(cString: result).components(separatedBy: "\n").filter { !$0.isEmpty }
-            if !list.isEmpty {
-                log("enumerate: inode fallback for \(clean) -> \(list.count) entries")
-                return list
-            }
-        } else {
-            log("enumerate: bad_query_list NULL for \(clean)")
-        }
-
-        // Third pass: pathleak from the merged worse_query engine. It needs no
-        // live extension — fsgetpath() is not path-checked the same way — so it
-        // still enumerates on builds where bad_query grants are refused.
-        if maxInode > 0, let leaked = pathleak(clean, UInt64(maxInode)), !leaked.isEmpty {
-            log("enumerate: pathleak fallback for \(clean) -> \(leaked.count) entries")
-            return leaked
-        }
-
-        log("enumerate: FileManager+bad_query_list+pathleak unavailable for \(clean)")
-        return []
+        // Single implementation, in the arbiter: FileManager → grant +
+        // FileManager → bad_query_list → pathleak. The previous copy here went
+        // FileManager → bad_query_list → pathleak and never asked the extension
+        // route for a grant, so on extension-only builds every enumeration after
+        // the first (already-granted) root came back empty.
+        SandboxAccess.enumerateChildren(path, maxInode: maxInode)
     }
 
     static func enumerateDirectoriesWithTraversalGrant(path: String) -> [String] {
@@ -496,6 +478,15 @@ enum ContainerStore {
     }
 
     static func readContainerMetadata(containerPath: String) -> ContainerMetadata? {
+        // The metadata plist lives inside the container. On the extension route
+        // the sandbox only lets us through once an extension for *that* path has
+        // been consumed — reading it without a grant is why every container came
+        // back with an unresolved UUID instead of a bundle identifier.
+        let grant = SandboxAccess.acquire(containerPath)
+        defer {
+            if let grant { SandboxAccess.release(grant) }
+        }
+
         let metadataPath = metadataPath(for: containerPath)
 
         var data: Data?
@@ -730,10 +721,28 @@ enum ContainerStore {
     // MARK: File browsing
 
     static func listFiles(at path: String) -> [FileEntry] {
+        // Hold a grant for the whole call: every child below is stat()ed, and a
+        // released sandbox extension makes those stat() calls fail with EPERM
+        // even though the directory listing itself succeeded.
+        let grant = SandboxAccess.acquire(path)
+        defer {
+            if let grant { SandboxAccess.release(grant) }
+        }
+
         let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(atPath: path) else {
-            log("listFiles: FAILED for \(path) errno=\(errno)")
-            return []
+        var items = (try? fm.contentsOfDirectory(atPath: path)) ?? []
+        if items.isEmpty {
+            // FileManager can still be refused on the extension route when the
+            // extension covers a parent but not this exact subdirectory.
+            // bad_query_list / pathleak enumerate without a live extension.
+            items = SandboxAccess.enumerateChildren(path).map {
+                ($0 as NSString).lastPathComponent
+            }
+            if !items.isEmpty {
+                log("listFiles: fallback enumeration for \(path) -> \(items.count) entries")
+            } else {
+                log("listFiles: FAILED for \(path) errno=\(errno)")
+            }
         }
         var entries: [FileEntry] = []
         for item in items {

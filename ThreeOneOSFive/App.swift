@@ -9,7 +9,6 @@ struct ThreeOneOSFiveApp: App {
     @StateObject private var patchStore = PatchProjectStore()
     @StateObject private var repositoryStore = PackageRepositoryStore()
     @AppStorage(AppLanguage.storageKey) private var languageCode = AppLanguage.english.rawValue
-    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
     @State private var showOnboarding = OnboardingStore.shouldShow()
     @State private var isCheckingActivation = OnboardingStore.shouldValidateStoredActivation()
     @State private var activationValidationTask: Task<Void, Never>?
@@ -74,11 +73,10 @@ struct ThreeOneOSFiveApp: App {
                             .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(AppTheme.pageBackground.ignoresSafeArea())
+                    .background(Color.black.ignoresSafeArea())
                     .zIndex(2)
                 }
             }
-            .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
             .displayIdentityAttribution(isPresented: $showAttribution, enabled: !showOnboarding)
             .sheet(isPresented: $showAttribution) {
                 DisplayAttributionSheet()
@@ -223,10 +221,12 @@ class AppState: ObservableObject {
         let escape = ExtensionEscape.shared
         guard escape.hasAccessGroup else {
             log("app: extension route unavailable — no App Group container")
+            exploitStatus = .failed(method: "worse_query", code: Int64(ExtensionEscapeError.noAccessGroup.rawValue))
             return
         }
         guard escape.symbolsAvailable else {
-            log("app: extension route unavailable — containermanager symbols missing")
+            log("app: extension route unavailable — \(escape.symbolStatus)")
+            exploitStatus = .failed(method: "worse_query", code: Int64(ExtensionEscapeError.symbolResolution.rawValue))
             return
         }
 
@@ -236,7 +236,12 @@ class AppState: ObservableObject {
             exploitStatus = .success(method: "worse_query")
             log("app: extension route active — worse_query")
         case .failure(let error):
-            log("app: extension probe failed \(error.rawValue)")
+            // Surface the real reason instead of leaving the UI on "Not
+            // attempted" forever: queryRejected / extensionRefused mean the
+            // build rejects both flag layouts, noAccessGroup means the profile
+            // is missing the App Group.
+            exploitStatus = .failed(method: "worse_query", code: Int64(error.rawValue))
+            log("app: extension probe failed \(error.rawValue) (\(error))")
         }
     }
 

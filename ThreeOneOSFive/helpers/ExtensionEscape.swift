@@ -8,7 +8,6 @@
 //  This route does not use the kernel exploit at all: it asks containermanagerd
 //  for a sandbox extension through an App Group container, which is why it keeps
 //  working on builds newer than the ones the kernel chain knows about.
-//  Handling of iOS 26 App Group flags is preserved from the upstream PoC.
 //
 
 import Foundation
@@ -18,6 +17,11 @@ import Foundation
 /// iOS 26.x App Group containers are queried with a different flag layout than
 /// every other container class, so the caller can pick a mode or let the engine
 /// decide from the running system version.
+///
+/// `.auto` is only a *starting guess*: when containermanagerd rejects it, the
+/// engine retries with the opposite layout (see `acquire`). Which layout a build
+/// actually wants cannot be derived from the version string alone — that
+/// assumption is what broke 27.0–27.2.
 enum EscapeFlagsMode: String, CaseIterable, Identifiable {
     case auto
     case standard
@@ -73,6 +77,12 @@ enum ExtensionEscapeError: Int, Error {
         case .unknown: return "sandbox.error.unknown.detail"
         }
     }
+
+    /// A rejected query / refused extension usually means "wrong flag layout",
+    /// so the caller is allowed to retry with the other one.
+    var isLayoutMismatch: Bool {
+        self == .queryRejected || self == .extensionRefused
+    }
 }
 
 // MARK: - Container roots
@@ -127,6 +137,7 @@ struct EscapeProbe: Identifiable {
     let errorKey: String?
     let childCount: Int?
     let elapsed: TimeInterval
+    let layout: String?
 
     var id: String { preset.rawValue }
 }
@@ -152,6 +163,12 @@ final class ExtensionEscape {
     private var failureTotal = 0
     private var lastErrorCode: Int64 = 0
 
+    /// Layout that actually produced a handle, per group identifier. Remembering
+    /// it turns every later acquire into a single containermanagerd round-trip
+    /// instead of two.
+    private var knownLayoutByGroup: [String: WQFlagsLayout] = [:]
+    private var lastSuccessfulLayout: WQFlagsLayout?
+
     // MARK: Configuration
 
     var groupIdentifier: String {
@@ -161,10 +178,18 @@ final class ExtensionEscape {
         }
         set {
             let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
-            UserDefaults.standard.set(
-                trimmed.isEmpty ? Self.defaultGroupIdentifier : trimmed,
-                forKey: Self.groupIdentifierKey
-            )
+            let resolved = trimmed.isEmpty ? Self.defaultGroupIdentifier : trimmed
+            let previous = groupIdentifier
+            UserDefaults.standard.set(resolved, forKey: Self.groupIdentifierKey)
+            if previous != resolved {
+                // Handles issued against the old group are meaningless now.
+                releaseAll()
+                stateLock.lock()
+                knownLayoutByGroup.removeAll()
+                lastSuccessfulLayout = nil
+                stateLock.unlock()
+                log("extension-escape: App Group changed \(previous) -> \(resolved)")
+            }
         }
     }
 
@@ -174,7 +199,15 @@ final class ExtensionEscape {
             return EscapeFlagsMode(rawValue: raw) ?? .auto
         }
         set {
+            let previous = flagsMode
             UserDefaults.standard.set(newValue.rawValue, forKey: Self.flagsModeKey)
+            guard previous != newValue else { return }
+            // A remembered layout belongs to the previous mode; drop it so the
+            // console probe actually retries with the mode the user selected.
+            stateLock.lock()
+            knownLayoutByGroup.removeAll()
+            lastSuccessfulLayout = nil
+            stateLock.unlock()
         }
     }
 
@@ -188,6 +221,11 @@ final class ExtensionEscape {
 
     var symbolsAvailable: Bool {
         worse_query_symbols_available()
+    }
+
+    /// One-line reason the engine is or is not usable, for the sandbox console.
+    var symbolStatus: String {
+        String(cString: worse_query_symbol_status())
     }
 
     // MARK: Statistics
@@ -233,34 +271,67 @@ final class ExtensionEscape {
         }
 
         let groupIdentifier = group ?? self.groupIdentifier
-        let alternate = resolveAlternateFlags(target, mode: mode ?? flagsMode)
+        let layouts = layoutsToTry(target: target, group: groupIdentifier, mode: mode ?? flagsMode)
 
         engineLock.lock()
         defer { engineLock.unlock() }
 
-        var code = worse_query(target, groupIdentifier, alternate, false)
-        if code == -255 {
-            // lstat() routinely fails inside the sandbox even for containers we
-            // can read afterwards, so retry with the existence check skipped.
-            code = worse_query(target, groupIdentifier, alternate, true)
+        var lastCode = Int64(ExtensionEscapeError.symbolResolution.rawValue)
+        var lastLayout: WQFlagsLayout = layouts[0]
+
+        for layout in layouts {
+            var code = worse_query_with_layout(target, groupIdentifier, layout, false)
+            if code == WQResultTargetMissing.rawValue {
+                // lstat() routinely fails inside the sandbox even for containers
+                // we can read afterwards, so retry with the existence check
+                // skipped.
+                code = worse_query_with_layout(target, groupIdentifier, layout, true)
+            }
+
+            lastCode = code
+            lastLayout = layout
+
+            if code > 0 {
+                stateLock.lock()
+                handles[target] = code
+                acquiredTotal += 1
+                knownLayoutByGroup[groupIdentifier] = layout
+                lastSuccessfulLayout = layout
+                stateLock.unlock()
+
+                log("extension-escape: acquired \(target) handle=\(code) layout=\(layoutLabel(layout))")
+                return .success(code)
+            }
+
+            let error = ExtensionEscapeError(code: code)
+            // Only a rejected query / refused extension is worth a second pass
+            // with the other layout. A missing App Group or a missing symbol is
+            // not going to change.
+            guard error.isLayoutMismatch, layout != layouts.last else {
+                stateLock.lock()
+                failureTotal += 1
+                lastErrorCode = code
+                stateLock.unlock()
+
+                log(
+                    "extension-escape: refused \(target) code=\(code) " +
+                    "layout=\(layoutLabel(layout)) reason=\(symbolStatus)"
+                )
+                return .failure(error)
+            }
+
+            log(
+                "extension-escape: layout \(layoutLabel(layout)) rejected for \(target) " +
+                "(\(code)), retrying with the other layout"
+            )
         }
 
         stateLock.lock()
-        if code > 0 {
-            handles[target] = code
-            acquiredTotal += 1
-        } else {
-            failureTotal += 1
-            lastErrorCode = code
-        }
+        failureTotal += 1
+        lastErrorCode = lastCode
         stateLock.unlock()
-
-        if code > 0 {
-            log("extension-escape: acquired \(target) handle=\(code) altFlags=\(alternate)")
-            return .success(code)
-        }
-        log("extension-escape: refused \(target) code=\(code) altFlags=\(alternate)")
-        return .failure(ExtensionEscapeError(code: code))
+        log("extension-escape: refused \(target) code=\(lastCode) layout=\(layoutLabel(lastLayout))")
+        return .failure(ExtensionEscapeError(code: lastCode))
     }
 
     func release(path: String) {
@@ -308,17 +379,19 @@ final class ExtensionEscape {
         // The directory can be enumerated either after the extension is consumed
         // or, on some builds, straight away; keep the extension for the duration.
         switch acquire(path, mode: mode) {
-        case .success:
+        case .success(let handle):
             let children = try? FileManager.default.contentsOfDirectory(atPath: path)
             let elapsed = Date().timeIntervalSince(started)
+            let layout = stateLock.lockedValue { lastSuccessfulLayout }
             if !alreadyHeld { release(path: path) }
             return EscapeProbe(
                 preset: preset,
                 ok: children != nil,
-                code: 0,
+                code: handle,
                 errorKey: children == nil ? "sandbox.probe.not_enumerable" : nil,
                 childCount: children?.count,
-                elapsed: elapsed
+                elapsed: elapsed,
+                layout: layout.map { layoutLabel($0) }
             )
         case .failure(let error):
             return EscapeProbe(
@@ -327,7 +400,8 @@ final class ExtensionEscape {
                 code: Int64(error.rawValue),
                 errorKey: error.titleKey,
                 childCount: nil,
-                elapsed: Date().timeIntervalSince(started)
+                elapsed: Date().timeIntervalSince(started),
+                layout: nil
             )
         }
     }
@@ -338,14 +412,55 @@ final class ExtensionEscape {
 
     // MARK: Internals
 
-    private func resolveAlternateFlags(_ path: String, mode: EscapeFlagsMode) -> Bool {
+    /// Layout order for one acquire attempt: whatever worked last, then the
+    /// automatic guess, then the remaining layout as the final fallback.
+    private func layoutsToTry(
+        target: String,
+        group: String,
+        mode: EscapeFlagsMode
+    ) -> [WQFlagsLayout] {
+        stateLock.lock()
+        let remembered = knownLayoutByGroup[group]
+        stateLock.unlock()
+
         switch mode {
-        case .alternate: return true
-        case .standard: return false
+        case .alternate:
+            return [.alternate, .standard]
+        case .standard:
+            return [.standard, .alternate]
         case .auto:
-            let isAppGroup = path.contains("/var/mobile/Containers/Shared/AppGroup")
-            let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-            return isAppGroup && major <= 26
+            if let remembered {
+                return [remembered, flip(remembered)]
+            }
+            let preferred = autoLayout(for: target)
+            return [preferred, flip(preferred)]
         }
+    }
+
+    private func autoLayout(for path: String) -> WQFlagsLayout {
+        let isAppGroup = path.contains("/var/mobile/Containers/Shared/AppGroup")
+        let major = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+        // Up to 26.x the App Group container needs the alternate layout. On 27
+        // the layout is stable across the 27.0–27.2 range; `.auto` starts with
+        // the standard one and the retry above covers builds that disagree.
+        return (isAppGroup && major <= 26) ? .alternate : .standard
+    }
+
+    private func flip(_ layout: WQFlagsLayout) -> WQFlagsLayout {
+        layout == .alternate ? .standard : .alternate
+    }
+
+    private func layoutLabel(_ layout: WQFlagsLayout) -> String {
+        layout == .alternate ? "alternate" : "standard"
+    }
+}
+
+private extension NSLock {
+    /// Named `lockedValue` (not `withLock`) so it cannot collide with the
+    /// Foundation-provided method of the same purpose on newer SDKs.
+    func lockedValue<T>(_ body: () -> T) -> T {
+        lock()
+        defer { unlock() }
+        return body()
     }
 }

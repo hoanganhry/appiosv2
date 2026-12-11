@@ -64,6 +64,17 @@ struct SandboxGrant {
 enum SandboxAccess {
     private static let registryLock = NSLock()
     private static var registry: [Int64: SandboxGrant] = [:]
+    /// Nesting count per live handle. Enumeration helpers acquire a grant for a
+    /// path and then call other helpers that acquire the *same* path again;
+    /// without this the inner release would drop the extension before the outer
+    /// caller had a chance to stat the children it just listed.
+    private static var refCounts: [Int64: Int] = [:]
+
+    /// Set the first time the extension engine actually hands out a handle.
+    /// `route` cannot use it before the first acquire (nothing has been proven
+    /// yet), but everything that needs "can this device read other containers
+    /// at all?" should use `readAccessActive` instead of the kernel write probe.
+    private static var extensionVerified = false
 
     /// The extension engine is expensive to fail: each attempt re-points the
     /// App Group symlink and round-trips containermanagerd. When it fails twice in
@@ -92,6 +103,7 @@ enum SandboxAccess {
     private static func noteExtensionSuccess() {
         consecutiveExtensionFailures = 0
         extensionCooldownUntil = nil
+        extensionVerified = true
     }
 
     /// Forces the next acquire() to try the extension route again.
@@ -100,13 +112,22 @@ enum SandboxAccess {
         extensionCooldownUntil = nil
     }
 
+    /// Drops every cached grant. Call this when the App Group identifier or the
+    /// flag mode changes — handles issued against the previous configuration are
+    /// not reusable.
+    static func invalidate() {
+        releaseAll()
+        extensionVerified = false
+        resetExtensionCooldown()
+    }
+
     /// The route this device currently has. Cached per call — cheap enough and
     /// always reflects a freshly finished escape attempt.
     static var route: SandboxRoute {
         if KernelExploit.hasSandboxAccess() {
             return .kernelEscape
         }
-        if ExtensionEscape.shared.hasAccessGroup && ExtensionEscape.shared.symbolsAvailable {
+        if extensionRouteAvailable {
             return .extensionEscape
         }
         return .none
@@ -116,6 +137,17 @@ enum SandboxAccess {
     /// while the kernel route is active.
     static var extensionRouteAvailable: Bool {
         ExtensionEscape.shared.hasAccessGroup && ExtensionEscape.shared.symbolsAvailable
+    }
+
+    /// YES when this process can read *other* containers, on either route.
+    ///
+    /// Do not use `KernelExploit.hasSandboxAccess()` for this: it writes a probe
+    /// file into the container root, which the extension route legitimately
+    /// cannot do. Gating on it is what made the MHA-C2 metadata scan return
+    /// nothing on 27.0–27.2 even though the extension route was working.
+    static var readAccessActive: Bool {
+        if KernelExploit.hasSandboxAccess() { return true }
+        return extensionVerified
     }
 
     // MARK: Acquire
@@ -154,22 +186,23 @@ enum SandboxAccess {
     }
 
     static func release(_ grant: SandboxGrant) {
+        guard grant.handle >= 0 else { return }
+        guard forget(handle: grant.handle) else { return }
         switch grant.source {
         case .direct:
             return
         case .kernel:
-            if grant.handle >= 0 { bad_query_release(grant.handle) }
+            bad_query_release(grant.handle)
         case .extensionEscape:
             ExtensionEscape.shared.release(path: grant.path)
         }
-        forget(handle: grant.handle)
     }
 
     /// Releases by handle alone, for call sites that only kept the integer.
     static func release(handle: Int64) {
         guard handle >= 0 else { return }
         registryLock.lock()
-        let grant = registry.removeValue(forKey: handle)
+        let grant = registry[handle]
         registryLock.unlock()
 
         if let grant {
@@ -185,9 +218,19 @@ enum SandboxAccess {
         registryLock.lock()
         let grants = Array(registry.values)
         registry.removeAll()
+        refCounts.removeAll()
         registryLock.unlock()
 
-        for grant in grants { release(grant) }
+        for grant in grants where grant.handle >= 0 {
+            switch grant.source {
+            case .direct:
+                continue
+            case .kernel:
+                bad_query_release(grant.handle)
+            case .extensionEscape:
+                ExtensionEscape.shared.release(path: grant.path)
+            }
+        }
         ExtensionEscape.shared.releaseAll()
     }
 
@@ -224,6 +267,16 @@ enum SandboxAccess {
         return []
     }
 
+    /// Like `enumerateChildren`, but keeps the grant alive while `body` runs so
+    /// the caller can stat/open the children it just listed.
+    static func withReadAccess<T>(_ path: String, _ body: () -> T) -> T {
+        let grant = acquire(path)
+        defer {
+            if let grant { release(grant) }
+        }
+        return body()
+    }
+
     // MARK: Internals
 
     private static func kernelGrant(_ path: String) -> Int64? {
@@ -246,13 +299,24 @@ enum SandboxAccess {
         guard grant.handle >= 0 else { return }
         registryLock.lock()
         registry[grant.handle] = grant
+        refCounts[grant.handle, default: 0] += 1
         registryLock.unlock()
     }
 
-    private static func forget(handle: Int64) {
-        guard handle >= 0 else { return }
+    /// Returns YES when the handle's last reference was dropped, meaning the
+    /// caller now owns the real release.
+    @discardableResult
+    private static func forget(handle: Int64) -> Bool {
+        guard handle >= 0 else { return false }
         registryLock.lock()
+        defer { registryLock.unlock() }
+        let remaining = (refCounts[handle] ?? 1) - 1
+        if remaining > 0 {
+            refCounts[handle] = remaining
+            return false
+        }
+        refCounts.removeValue(forKey: handle)
         registry.removeValue(forKey: handle)
-        registryLock.unlock()
+        return true
     }
 }

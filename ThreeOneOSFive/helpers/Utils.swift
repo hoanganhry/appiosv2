@@ -78,22 +78,15 @@ enum HoangXuanTuAccount {
         request.timeoutInterval = 20
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw URLError(.badServerResponse)
         }
-        guard (200..<300).contains(http.statusCode),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            let message = "Máy chủ UDID không phản hồi JSON hợp lệ (HTTP \(http.statusCode)). Hãy kiểm tra route /api/udid/status."
-            throw NSError(domain: "HoangXuanTuAccount", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: message])
-        }
         guard object["found"] as? Bool == true else { return nil }
-        guard let identifier = object["udid"] as? String else {
-            throw NSError(domain: "HoangXuanTuAccount", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "Máy chủ không trả về UDID trong phản hồi."])
-        }
+        guard let identifier = object["udid"] as? String else { throw URLError(.cannotParseResponse) }
         let value = identifier.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else {
-            throw NSError(domain: "HoangXuanTuAccount", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "UDID nhận được bị trống."])
-        }
+        guard !value.isEmpty else { throw URLError(.cannotParseResponse) }
         try save(value, account: deviceIdentifierAccount)
         return value
     }
@@ -119,31 +112,26 @@ enum HoangXuanTuAccount {
             ])
             let (verifyData, verifyResponse) = try await URLSession.shared.data(for: verifyRequest)
             let verifyObject = (try? JSONSerialization.jsonObject(with: verifyData)) as? [String: Any]
-            guard let verifyHTTP = verifyResponse as? HTTPURLResponse else {
-                throw URLError(.badServerResponse)
-            }
-            guard (200..<300).contains(verifyHTTP.statusCode),
+            guard let verifyHTTP = verifyResponse as? HTTPURLResponse,
+                  (200..<300).contains(verifyHTTP.statusCode),
                   verifyObject?["success"] as? Bool == true else {
-                let message = verifyObject?["message"] as? String
-                    ?? "Máy chủ xác thực không phản hồi đúng định dạng (HTTP \(verifyHTTP.statusCode))."
-                throw NSError(domain: "HoangXuanTuAccount", code: verifyHTTP.statusCode, userInfo: [NSLocalizedDescriptionKey: message])
+                let message = verifyObject?["message"] as? String ?? "The API key is not authorized for this device."
+                throw NSError(domain: "HoangXuanTuAccount", code: (verifyResponse as? HTTPURLResponse)?.statusCode ?? -1, userInfo: [NSLocalizedDescriptionKey: message])
             }
-            if let code = verifyObject?["device_code"] as? String,
-               !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                try save(code, account: deviceCodeAccount)
+            guard let code = verifyObject?["device_code"] as? String,
+                  !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw URLError(.cannotParseResponse)
             }
+            try save(code, account: deviceCodeAccount)
         }
         let (data, response) = try await URLSession.shared.data(for: request)
-        guard let http = response as? HTTPURLResponse else {
-            throw URLError(.badServerResponse)
-        }
-        let parsedObject = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        guard (200..<300).contains(http.statusCode),
-              let object = parsedObject,
+        guard let http = response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               object["success"] as? Bool == true else {
-            let message = parsedObject?["message"] as? String
-                ?? "Máy chủ key không phản hồi JSON hợp lệ (HTTP \(http.statusCode)). Hãy kiểm tra route /api/key-info và nhật ký triển khai."
-            throw NSError(domain: "HoangXuanTuAccount", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: message])
+            let message = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["message"] as? String
+                ?? "API key không hợp lệ hoặc máy chủ không phản hồi."
+            throw NSError(domain: "HoangXuanTuAccount", code: httpCode(response), userInfo: [NSLocalizedDescriptionKey: message])
         }
 
         let infoObject = object["info"] as? [String: Any]

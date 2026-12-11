@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum SetupStep: Int, CaseIterable { case language, device, key }
+private enum SetupStep: Int, CaseIterable { case language, key }
 
 struct OnboardingView: View {
     @Environment(\.openURL) private var openURL
@@ -21,25 +21,22 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            AnimatedAppBackground()
+            Color.black.ignoresSafeArea()
             VStack(spacing: 0) {
                 brandHeader
-                Spacer(minLength: 12)
                 ScrollView(showsIndicators: false) {
                     Group {
                         switch step {
                         case .language: languagePage
-                        case .device: devicePage
                         case .key: keyPage
                         }
                     }
                     .padding(.horizontal, 24)
-                    .padding(.top, 12)
-                    .padding(.bottom, 12)
-                    .frame(maxWidth: 520)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+                    .padding(.top, 26)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: 620)
+                    .frame(maxWidth: .infinity)
                 }
-                Spacer(minLength: 12)
                 footer
             }
         }
@@ -52,10 +49,12 @@ struct OnboardingView: View {
 
     private var brandHeader: some View {
         HStack(spacing: 16) {
-            AppLogo(size: 66)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.30), lineWidth: 1.5))
+            ZStack {
+                RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.3), lineWidth: 1.5).frame(width: 66, height: 66)
+                Text("Y").font(.system(size: 47, weight: .regular, design: .serif)).foregroundStyle(ink)
+            }
             VStack(alignment: .leading, spacing: 3) {
-                Text("Tú bé bỏng")
+                Text("Hoàng Xuân Tú")
                     .font(.system(size: 34, weight: .semibold, design: .serif))
                     .foregroundStyle(ink)
                 Text("FFXC  /  PRIVATE EDITION")
@@ -73,29 +72,23 @@ struct OnboardingView: View {
     private var languagePage: some View {
         VStack(alignment: .leading, spacing: 22) {
             Text(language.text("onboarding.language_title"))
-                .font(.system(size: 24, weight: .semibold, design: .serif))
+                .font(.system(size: 29, weight: .semibold, design: .serif))
                 .foregroundStyle(ink)
             VStack(spacing: 0) {
                 ForEach(AppLanguage.allCases) { option in
-                    Button {
-                        languageCode = option.rawValue
-                    } label: {
+                    Button { languageCode = option.rawValue } label: {
                         HStack {
-                            Text(option.displayName).font(.system(size: 16, weight: .medium))
+                            Text(option.displayName).font(.system(size: 19, weight: .medium))
                             Spacer()
                             if option.rawValue == languageCode {
-                                ZStack {
-                                    Circle().fill(ink)
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 18, weight: .bold))
-                                        .foregroundStyle(.black)
-                                }
-                                .frame(width: 30, height: 30)
-                                .transition(.opacity)
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 25)).foregroundStyle(Color.black)
+                                    .padding(5).background(ink, in: Circle())
                             }
                         }
                         .foregroundStyle(option.rawValue == languageCode ? ink : Color.white.opacity(0.72))
-                        .padding(.horizontal, 16).frame(minHeight: 50)
+                        .padding(.horizontal, 18).frame(minHeight: 66)
+                        .background(option.rawValue == languageCode ? Color.white.opacity(0.09) : .clear)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -104,84 +97,65 @@ struct OnboardingView: View {
                     }
                 }
             }
-            .padding(6)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 0.8))
+            .padding(8)
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 17))
+            .overlay(RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(0.2), lineWidth: 1))
         }
     }
 
     private var devicePage: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(language.text("onboarding.device_title"))
-                .font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(ink)
-
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    Image(systemName: "number")
-                        .font(.title2.bold()).foregroundStyle(accent)
-                        .frame(width: 54, height: 54)
-                        .background(accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(language.text("onboarding.device_label")).foregroundStyle(.white.opacity(0.65))
-                        Text(deviceID.map(maskIdentifier) ?? language.text("onboarding.device_waiting"))
-                            .font(.system(.body, design: .monospaced).weight(.semibold))
-                            .foregroundStyle(deviceID == nil ? .gray : .green)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    Spacer(minLength: 0)
+                .font(.system(size: 29, weight: .semibold, design: .serif)).foregroundStyle(ink)
+            Text(language.text("onboarding.device_description"))
+                .font(.body).foregroundStyle(.white.opacity(0.68))
+            HStack(spacing: 14) {
+                Image(systemName: "number").font(.title2.bold()).foregroundStyle(accent)
+                    .frame(width: 54, height: 54).background(accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(language.text("onboarding.device_label")).foregroundStyle(.white.opacity(0.65))
+                    Text(deviceID.map(maskIdentifier) ?? language.text("onboarding.device_waiting"))
+                        .font(.system(.body, design: .monospaced).weight(.semibold)).foregroundStyle(deviceID == nil ? .gray : .green)
+                        .lineLimit(1).minimumScaleFactor(0.7)
                 }
-
-                Button(action: getDeviceID) {
-                    HStack(spacing: 10) {
-                        if isWaitingForDevice { ProgressView().tint(.black) }
-                        else { Image(systemName: "arrow.down.to.line") }
-                        Text(language.text(deviceID == nil ? "onboarding.device_get" : "onboarding.device_get_again"))
-                    }
-                    .font(.headline).foregroundStyle(.black)
-                    .frame(maxWidth: .infinity, minHeight: 58)
-                    .background(ink, in: RoundedRectangle(cornerRadius: 11))
-                }
-                .disabled(isWaitingForDevice)
-                .buttonStyle(.plain)
-
-                if isWaitingForDevice {
-                    Text(language.text("onboarding.device_open_hint"))
-                        .font(.footnote).foregroundStyle(.white.opacity(0.58))
-                }
-                errorText
+                Spacer(minLength: 0)
             }
-            .padding(16)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.2), lineWidth: 1))
+            .padding(16).background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+            Button(action: getDeviceID) {
+                HStack(spacing: 10) {
+                    if isWaitingForDevice { ProgressView().tint(.black) }
+                    else { Image(systemName: "arrow.down.to.line") }
+                    Text(language.text(deviceID == nil ? "onboarding.device_get" : "onboarding.device_get_again"))
+                }
+                .font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 54)
+                .background(ink, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            if isWaitingForDevice {
+                Text(language.text("onboarding.device_open_hint"))
+                    .font(.footnote).foregroundStyle(.white.opacity(0.58))
+            }
+            errorText
         }
     }
 
     private var keyPage: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(language.text("onboarding.key_title"))
-                .font(.system(size: 24, weight: .semibold, design: .serif))
-                .foregroundStyle(ink)
-
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    Image(systemName: "key.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .frame(width: 44, height: 44)
-                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-
-                    SecureField(language.text("onboarding.key_placeholder"), text: $apiKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .foregroundStyle(.white)
-                        .frame(height: 58)
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 16) {
+                SecureField(language.text("onboarding.key_placeholder"), text: $apiKey)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled().foregroundStyle(.white)
+                    .padding(.horizontal, 16).frame(height: 58)
+                    .background(Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.24), lineWidth: 1))
+                if deviceID == nil {
+                    Button(action: getDeviceID) {
+                        HStack(spacing: 8) {
+                            if isWaitingForDevice { ProgressView().tint(ink) }
+                            Text(language.text("onboarding.device_get"))
+                        }.font(.subheadline.weight(.medium)).foregroundStyle(ink)
+                    }.disabled(isWaitingForDevice)
                 }
-                .padding(.horizontal, 12)
-                .background(Color.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 11))
-                .overlay(RoundedRectangle(cornerRadius: 11).stroke(.white.opacity(0.24), lineWidth: 1))
-
                 errorText
-
                 Button(action: validateKey) {
                     HStack(spacing: 12) {
                         if isValidatingKey { ProgressView().tint(.black) }
@@ -190,13 +164,14 @@ struct OnboardingView: View {
                     }
                     .font(.system(size: 19, weight: .semibold)).foregroundStyle(.black)
                     .frame(maxWidth: .infinity, minHeight: 62)
-                    .background(ink, in: RoundedRectangle(cornerRadius: 11))
+                    .background(ink, in: RoundedRectangle(cornerRadius: 15))
                 }
                 .disabled(isValidatingKey || deviceID == nil || apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(deviceID == nil ? 0.5 : 1)
             }
             .padding(16)
-            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.2), lineWidth: 1))
+            .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 17))
+            .overlay(RoundedRectangle(cornerRadius: 17).stroke(.white.opacity(0.2), lineWidth: 1))
         }
     }
 
@@ -210,35 +185,17 @@ struct OnboardingView: View {
     private var footer: some View {
         VStack(spacing: 12) {
             if step != .language {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        step = step == .key ? .device : .language
-                    }
-                    errorMessage = nil
-                } label: {
+                Button { withAnimation(.easeInOut(duration: 0.2)) { step = .language }; errorMessage = nil } label: {
                     Text(language.text("onboarding.back")).font(.subheadline).foregroundStyle(.white.opacity(0.65)).frame(maxWidth: .infinity).padding(.vertical, 5)
                 }.buttonStyle(.plain)
             }
-
             if step == .language {
                 Button(action: continueForward) {
                     Text(language.text("onboarding.continue"))
                         .font(.system(size: 19, weight: .semibold)).foregroundStyle(.black)
                         .frame(maxWidth: .infinity, minHeight: 62)
-                        .background(ink, in: RoundedRectangle(cornerRadius: 11))
+                        .background(ink, in: RoundedRectangle(cornerRadius: 15))
                 }
-            } else if step == .device {
-                Button {
-                    errorMessage = nil
-                    withAnimation(.easeInOut(duration: 0.2)) { step = .key }
-                } label: {
-                    Text(language.text("onboarding.continue"))
-                        .font(.system(size: 19, weight: .semibold)).foregroundStyle(.black)
-                        .frame(maxWidth: .infinity, minHeight: 62)
-                        .background(ink, in: RoundedRectangle(cornerRadius: 11))
-                }
-                .disabled(deviceID == nil)
-                .opacity(deviceID == nil ? 0.5 : 1)
             }
         }
         .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 10)
@@ -247,7 +204,7 @@ struct OnboardingView: View {
 
     private func continueForward() {
         errorMessage = nil
-        withAnimation(.easeInOut(duration: 0.2)) { step = .device }
+        withAnimation(.easeInOut(duration: 0.2)) { step = .key }
     }
 
     private func getDeviceID() {
@@ -267,12 +224,7 @@ struct OnboardingView: View {
                 if Task.isCancelled { return }
                 do {
                     if let value = try await HoangXuanTuAccount.capturedDeviceIdentifier(sessionID: sessionID) {
-                        await MainActor.run {
-                            deviceID = value
-                            isWaitingForDevice = false
-                            errorMessage = nil
-                            withAnimation(.easeInOut(duration: 0.2)) { step = .key }
-                        }
+                        await MainActor.run { deviceID = value; isWaitingForDevice = false; errorMessage = nil }
                         return
                     }
                 } catch { /* Keep polling while the registration page completes. */ }
@@ -306,7 +258,7 @@ struct OnboardingView: View {
 
     private func maskIdentifier(_ value: String) -> String {
         guard value.count > 12 else { return value }
-        return "\(value.prefix(6))Ã¢â‚¬Â¦\(value.suffix(6))"
+        return "\(value.prefix(6))…\(value.suffix(6))"
     }
 }
 

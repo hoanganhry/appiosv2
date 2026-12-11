@@ -1,31 +1,5 @@
 import SwiftUI
 
-enum AppAppearance: String, CaseIterable, Identifiable {
-    static let storageKey = "appAppearance"
-
-    case system
-    case light
-    case dark
-
-    var id: String { rawValue }
-
-    var displayName: String {
-        switch self {
-        case .system: return "Hệ thống"
-        case .light: return "Sáng"
-        case .dark: return "Tối"
-        }
-    }
-
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
-    }
-}
-
 enum AppLanguage: String, Identifiable {
     static let storageKey = "appLanguage"
 

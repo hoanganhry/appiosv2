@@ -8,8 +8,6 @@ struct SettingsView: View {
     private var developerModeEnabled = false
     @AppStorage(FeatureVisibility.hideFilesTabStorageKey)
     private var hideFilesTab = false
-    @AppStorage(AppAppearance.storageKey)
-    private var appearance = AppAppearance.system.rawValue
     @State private var showSandboxConsole = false
 
     var showsDoneButton = true
@@ -36,13 +34,6 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Picker("Giao diện", selection: $appearance) {
-                        ForEach(AppAppearance.allCases) { option in
-                            Text(option.displayName).tag(option.rawValue)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-
                     Toggle(isOn: $hideFilesTab) {
                         Label(language.text("settings.hide_files_tab"), systemImage: "folder.badge.minus")
                     }
@@ -54,20 +45,21 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text(language.text("dashboard.features"))
+                } footer: {
+                    Text(language.text("settings.developer_mode_footer"))
                 }
 
-                Section(language.text("common.device") + " · " + language.text("settings.verified_versions")) {
+                Section(language.text("common.device")) {
                     LabeledContent(language.text("dashboard.hardware_model"), value: AppInfo.displayMachineName)
                     LabeledContent(language.text("settings.ios_version"), value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))")
+                }
+
+                Section {
                     HStack {
                         Text(language.text("settings.current_version"))
                         Spacer()
                         Text(language.text(appState.isSupported ? "settings.supported" : "settings.unsupported"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(appState.isSupported ? Color.green : Color.red)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background((appState.isSupported ? Color.green : Color.red).opacity(0.12), in: Capsule())
+                        .foregroundStyle(appState.isSupported ? Color.green : Color.red)
                     }
                     LabeledContent("iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range)
                     LabeledContent("iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range)
@@ -83,6 +75,10 @@ struct SettingsView: View {
                         }
                     }
                     .padding(.vertical, 2)
+                } header: {
+                    Text(language.text("settings.verified_versions"))
+                } footer: {
+                    Text(language.text("settings.supported_versions_footer"))
                 }
 
                 Section {
@@ -104,8 +100,7 @@ struct SettingsView: View {
             .tint(AppTheme.accent)
             .navigationTitle(language.text("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .preferredColorScheme(AppAppearance(rawValue: appearance)?.colorScheme)
-            .background(AppTheme.pageBackground.ignoresSafeArea())
+            .preferredColorScheme(.dark)
             .controlSize(.small)
             .sheet(isPresented: $showSandboxConsole) { SandboxConsoleView() }
             .toolbar {
